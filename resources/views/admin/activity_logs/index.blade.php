@@ -1,25 +1,28 @@
-@extends('layouts.app')
+@extends('app')
 
 @section('content')
 
-<div class="container">
+<div class="container-fluid px-3 py-3">
 
-    <h2 class="mb-4">
-        Activity Logs
-    </h2>
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+        <div>
+            <h4 class="fw-bold mb-1"><i class="fa fa-clock-rotate-left me-2 text-primary"></i>Activity Logs</h4>
+            <p class="text-muted small mb-0">Review and inspect system activity records.</p>
+        </div>
+    </div>
 
 
     {{-- =========================================================
         FILTERS
     ========================================================== --}}
 
-    <form method="GET" class="row mb-4">
+    <form method="GET" class="row g-2 align-items-end mb-3">
 
         <div class="col-md-3">
 
-            <label>User</label>
+            <label class="form-label small fw-semibold mb-1">User</label>
 
-            <select name="user_id" class="form-control">
+            <select name="user_id" class="form-select form-select-sm">
 
                 <option value="">
                     All Users
@@ -43,9 +46,9 @@
 
         <div class="col-md-3">
 
-            <label>Model</label>
+            <label class="form-label small fw-semibold mb-1">Model</label>
 
-            <select name="model" class="form-control">
+            <select name="model" class="form-select form-select-sm">
 
                 <option value="">
                     All Models
@@ -69,13 +72,13 @@
 
         <div class="col-md-2">
 
-            <label>From</label>
+            <label class="form-label small fw-semibold mb-1">From</label>
 
             <input
                 type="date"
                 name="from_date"
                 value="{{ request('from_date') }}"
-                class="form-control"
+                class="form-control form-control-sm"
             >
 
         </div>
@@ -83,21 +86,21 @@
 
         <div class="col-md-2">
 
-            <label>To</label>
+            <label class="form-label small fw-semibold mb-1">To</label>
 
             <input
                 type="date"
                 name="to_date"
                 value="{{ request('to_date') }}"
-                class="form-control"
+                class="form-control form-control-sm"
             >
 
         </div>
 
 
-        <div class="col-md-2 d-flex align-items-end">
+        <div class="col-md-2">
 
-            <button class="btn btn-primary w-100">
+            <button class="btn btn-primary btn-sm w-100">
                 Filter
             </button>
 
@@ -111,13 +114,13 @@
         ACTIVITY LOGS
     ========================================================== --}}
 
-    <div class="card">
+    <div class="card border-0 shadow-sm">
 
-        <div class="card-body">
+        <div class="card-body p-3">
 
             <a
                 href="{{ route('activity.logs.export') }}"
-                class="btn btn-success mb-3"
+                class="btn btn-success btn-sm mb-2"
             >
                 Export to Excel
             </a>
@@ -125,9 +128,9 @@
 
             <div class="table-responsive">
 
-                <table class="table table-bordered table-striped align-middle">
+                <table class="table table-sm table-hover table-bordered align-middle small mb-0">
 
-                    <thead>
+                    <thead class="table-light">
 
                         <tr>
 
@@ -1043,7 +1046,7 @@
 
                                     <button
                                         type="button"
-                                        class="btn btn-sm btn-info"
+                                        class="btn btn-sm btn-outline-primary"
                                         data-bs-toggle="modal"
                                         data-bs-target="#logModal{{ $activity->id }}"
                                     >
@@ -1210,17 +1213,17 @@
 
         <div class="modal-dialog modal-lg modal-dialog-scrollable">
 
-            <div class="modal-content">
+            <div class="modal-content border-0 shadow">
 
 
                 {{-- =====================================================
                     HEADER
                 ====================================================== --}}
 
-                <div class="modal-header">
+                <div class="modal-header py-2">
 
                     <h5
-                        class="modal-title"
+                        class="modal-title fw-semibold"
                         id="logModalLabel{{ $activity->id }}"
                     >
                         Activity Detail
@@ -1242,14 +1245,14 @@
                     BODY
                 ====================================================== --}}
 
-                <div class="modal-body">
+                <div class="modal-body p-3">
 
 
                     {{-- =====================================================
                         BASIC ACTIVITY INFORMATION
                     ====================================================== --}}
 
-                    <h6 class="mb-3">
+                    <h6 class="fw-semibold border-bottom pb-2 mb-2">
                         Activity Information
                     </h6>
 
@@ -1304,7 +1307,7 @@
 
 
 
-                    <div class="mb-3">
+                    <div class="fw-semibold border-bottom pb-2 mb-2">
 
                         <strong>
                             Description:
@@ -1330,7 +1333,7 @@
 
                     @if($possessionContext)
 
-                        <h6 class="mb-3">
+                        <h6 class="fw-semibold border-bottom pb-2 mb-2">
                             Possession Information
                         </h6>
 
@@ -1386,7 +1389,7 @@
 
                     @if($modalPlotContext)
 
-                        <h6 class="mb-3">
+                        <h6 class="fw-semibold border-bottom pb-2 mb-2">
                             Plot Information
                         </h6>
 
@@ -1510,7 +1513,7 @@
 
                     @if($areaVariationContext)
 
-                        <h6 class="mb-3">
+                        <h6 class="fw-semibold border-bottom pb-2 mb-2">
                             Area Variation Information
                         </h6>
 
@@ -1850,7 +1853,7 @@
 
                     @if($ownerContext)
 
-                        <h6 class="mb-3">
+                        <h6 class="fw-semibold border-bottom pb-2 mb-2">
                             Owner Information
                         </h6>
 
@@ -1923,7 +1926,7 @@
                         )
                     )
 
-                        <h6 class="mb-3">
+                        <h6 class="fw-semibold border-bottom pb-2 mb-2">
                             Owner Changes
                         </h6>
 
@@ -1943,9 +1946,9 @@
 
                                 <div class="table-responsive">
 
-                                    <table class="table table-bordered table-sm">
+                                    <table class="table table-sm table-bordered align-middle mb-0">
 
-                                        <thead>
+                                        <thead class="table-light">
 
                                             <tr>
 
@@ -2018,9 +2021,9 @@
 
                                 <div class="table-responsive">
 
-                                    <table class="table table-bordered table-sm">
+                                    <table class="table table-sm table-bordered align-middle mb-0">
 
-                                        <thead>
+                                        <thead class="table-light">
 
                                             <tr>
 
@@ -2108,16 +2111,16 @@
 
                     @if(count($visibleAttributes) > 0)
 
-                        <h6 class="mb-3">
+                        <h6 class="fw-semibold border-bottom pb-2 mb-2">
                             Changed Fields
                         </h6>
 
 
                         <div class="table-responsive">
 
-                            <table class="table table-bordered table-sm">
+                            <table class="table table-sm table-bordered align-middle mb-0">
 
-                                <thead>
+                                <thead class="table-light">
 
                                     <tr>
 
@@ -2461,11 +2464,11 @@
                     FOOTER
                 ====================================================== --}}
 
-                <div class="modal-footer">
+                <div class="modal-footer py-2">
 
                     <button
                         type="button"
-                        class="btn btn-secondary"
+                        class="btn btn-secondary btn-sm"
                         data-bs-dismiss="modal"
                     >
                         Close

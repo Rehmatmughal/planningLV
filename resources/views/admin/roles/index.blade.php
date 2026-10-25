@@ -1,75 +1,153 @@
-@extends('layouts.app')
+
+@extends('app')
 
 @section('content')
 
-<h2 class="text-xl font-bold mb-4">Roles</h2>
+<div class="container-fluid py-3">
 
-<a href="{{ route('admin.roles.create') }}"
-   class="bg-blue-600 text-white px-3 py-2 rounded">
-   Create Role
-</a>
+    {{-- Page Header --}}
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+            <h2 class="fw-bold mb-1">
+                <i class="fa fa-user-shield text-primary me-2"></i>Roles Management
+            </h2>
+            <p class="text-muted small mb-0">
+                Manage system roles and control user access.
+            </p>
+        </div>
 
-<table class="mt-4 bg-white w-full shadow rounded">
-    <thead>
-        <tr class="border-b bg-gray-100">
-            <th class="p-2 text-left">Role Name</th>
-            <th class="p-2 text-left">Actions</th>
-        </tr>
-    </thead>
+        <a href="{{ route('admin.roles.create') }}"
+           class="btn btn-primary btn-sm px-3 py-2 shadow-sm">
+            <i class="fa fa-plus me-1"></i> Create Role
+        </a>
+    </div>
 
-    <tbody>
-    @foreach($roles as $role)
-        <tr class="border-b"> 
-            <td class="p-2">{{ $role->name }}</td>
+    {{-- Success Message --}}
+    @if (session('success'))
+        <div class="alert alert-success alert-dismissible fade show py-2 shadow-sm" role="alert">
+            <i class="fa fa-check-circle me-2"></i>{{ session('success') }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    @endif
 
-            <td class="p-2">
-                @can('role.edit')
-                <a href="{{ route('admin.roles.edit', $role->id) }}"
-                   {{-- class="bg-yellow-500 text-white px-2 py-1 rounded text-sm"> --}}
-                   class="px-2 py-1 rounded text-sm">
-                    Edit
-                </a>
-                @endcan
-                @can('role.delete')
-                {{-- <form method="POST" ...>
-                <form action="{{ route('admin.roles.destroy', $role->id) }}" method="POST" class="d-inline" onsubmit="return confirm('Delete this role?')">
-                    @csrf
-                    @method('DELETE')
-                    <button class="btn btn-sm btn-danger mb-1">Delete</button>
-                </form> --}}
-                <form action="{{ route('admin.roles.destroy', $role->id) }}" method="POST">
-                    @csrf
-                    @method('DELETE')
-                    <button type="submit">Delete</button>
-                </form>
+    {{-- Error Message --}}
+    @if (session('error'))
+        <div class="alert alert-danger alert-dismissible fade show py-2 shadow-sm" role="alert">
+            <i class="fa fa-exclamation-circle me-2"></i>{{ session('error') }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    @endif
 
-                @endcan
+    {{-- Roles Table --}}
+    <div class="card border-0 shadow-sm rounded-3">
 
-            </td>
-        </tr>
-    @endforeach
-    </tbody>
-</table>
+        <div class="card-header bg-white border-bottom py-2 px-3">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h6 class="fw-bold mb-0">Available Roles</h6>
+                    <small class="text-muted">View and manage system roles.</small>
+                </div>
+
+                <span class="badge bg-primary bg-opacity-10 text-primary rounded-pill px-3 py-2">
+                    {{ $roles->count() }} Roles
+                </span>
+            </div>
+        </div>
+
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+
+                    <thead class="table-light">
+                        <tr>
+                            <th class="ps-3 py-2" style="width: 70px;">#</th>
+                            <th class="py-2">Role Name</th>
+                            <th class="text-end pe-3 py-2" style="width: 190px;">Actions</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        @forelse ($roles as $role)
+                            <tr>
+                                <td class="ps-3 text-muted">
+                                    {{ $loop->iteration }}
+                                </td>
+
+                                <td>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <span class="rounded-2 bg-primary bg-opacity-10 text-primary p-2">
+                                            <i class="fa fa-shield-alt"></i>
+                                        </span>
+
+                                        <span class="fw-semibold">
+                                            {{ ucwords(str_replace('-', ' ', $role->name)) }}
+                                        </span>
+                                    </div>
+                                </td>
+
+                                <td class="text-end pe-3">
+                                    <div class="d-inline-flex align-items-center gap-2">
+
+                                        @can('role.edit')
+                                            <a href="{{ route('admin.roles.edit', $role->id) }}"
+                                               class="btn btn-sm btn-outline-primary"
+                                               title="Edit role">
+                                                <i class="fa fa-edit me-1"></i>Edit
+                                            </a>
+                                        @endcan
+
+                                        @can('role.delete')
+                                            <form action="{{ route('admin.roles.destroy', $role->id) }}"
+                                                  method="POST"
+                                                  onsubmit="return confirm('Are you sure you want to delete this role?');">
+                                                @csrf
+                                                @method('DELETE')
+
+                                                <button type="submit"
+                                                        class="btn btn-sm btn-outline-danger"
+                                                        title="Delete role">
+                                                    <i class="fa fa-trash me-1"></i>Delete
+                                                </button>
+                                            </form>
+                                        @endcan
+
+                                        @if (!auth()->user()->can('role.edit') && !auth()->user()->can('role.delete'))
+                                            <span class="text-muted small">
+                                                <i class="fa fa-lock me-1"></i>No actions
+                                            </span>
+                                        @endif
+
+                                    </div>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="3" class="text-center py-4">
+                                    <div class="text-muted mb-2">
+                                        <i class="fa fa-user-shield fa-2x"></i>
+                                    </div>
+                                    <div class="fw-semibold">No Roles Found</div>
+                                    <small class="text-muted">
+                                        There are currently no roles available.
+                                    </small>
+                                </td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+
+                </table>
+            </div>
+        </div>
+
+        <div class="card-footer bg-white border-top py-2 px-3">
+            <small class="text-muted">
+                <i class="fa fa-info-circle me-1"></i>
+                Available actions depend on your assigned permissions.
+            </small>
+        </div>
+
+    </div>
+
+</div>
 
 @endsection
-
-{{-- @extends('layouts.app')
-
-@section('content')
-
-<h2 class="text-xl font-bold mb-4">Roles</h2>
-
-<a href="{{ route('admin.roles.create') }}"
-   class="bg-blue-600 text-white px-3 py-2 rounded">
-   Create Role
-</a>
-
-<table class="mt-4 bg-white w-full shadow rounded">
-@foreach($roles as $role)
-<tr class="border-b">
-    <td class="p-2">{{ $role->name }}</td>
-</tr>
-@endforeach
-</table>
-
-@endsection --}}

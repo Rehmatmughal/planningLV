@@ -1,28 +1,109 @@
-@extends('layouts.app')
+
+@extends('app')
 
 @section('content')
 
-<h2 class="text-xl font-bold mb-4">Edit Permission</h2>
+<div class="container-fluid py-3">
 
-<form method="POST"
-      action="{{ route('admin.permissions.update', $permission) }}"
-      class="bg-white p-4 rounded shadow w-1/2">
-    @csrf
-    @method('PUT')
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <h2 class="fw-bold mb-1">
+                <i class="fa fa-edit text-primary me-2"></i>Edit Permission
+            </h2>
+            <p class="text-muted mb-0">
+                Update the name of an existing system permission.
+            </p>
+        </div>
 
-    <div class="mb-4">
-        <label class="block mb-1">Permission Name</label>
-        <input type="text"
-               name="name"
-               value="{{ $permission->name }}"
-               class="border p-2 w-full"
-               required>
+        <a href="{{ route('admin.permissions.index') }}" class="btn btn-outline-secondary">
+            <i class="fa fa-arrow-left me-1"></i> Back to Permissions
+        </a>
     </div>
 
-    <button class="bg-blue-600 text-white px-4 py-2 rounded">
-        Update
-    </button>
+    @if ($errors->any())
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <strong><i class="fa fa-exclamation-circle me-1"></i>Please check your input.</strong>
+            <ul class="mb-0 mt-2">
+                @foreach ($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    @endif
 
-</form>
+    <div class="row justify-content-center">
+        <div class="col-12 col-md-9 col-lg-7 col-xl-6">
+
+            <div class="card border-0 shadow-sm rounded-3">
+                <div class="card-header bg-white border-bottom py-3">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="rounded-3 bg-primary bg-opacity-10 text-primary p-3">
+                            <i class="fa fa-shield-alt fa-lg"></i>
+                        </div>
+                        <div>
+                            <h5 class="fw-semibold mb-1">Permission Details</h5>
+                            <small class="text-muted">Modify the permission identifier below.</small>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card-body p-4">
+                    <form method="POST"
+                          action="{{ route('admin.permissions.update', $permission) }}">
+                        @csrf
+                        @method('PUT')
+
+                        <div class="mb-4">
+                            <label for="name" class="form-label fw-semibold">
+                                Permission Name <span class="text-danger">*</span>
+                            </label>
+
+                            <div class="input-group">
+                                <span class="input-group-text bg-light">
+                                    <i class="fa fa-key text-muted"></i>
+                                </span>
+                                <input type="text"
+                                       id="name"
+                                       name="name"
+                                       value="{{ old('name', $permission->name) }}"
+                                       class="form-control @error('name') is-invalid @enderror"
+                                       placeholder="e.g. user.create"
+                                       required>
+                            </div>
+
+                            @error('name')
+                                <div class="text-danger small mt-1">{{ $message }}</div>
+                            @enderror
+
+                            <div class="form-text">
+                                Use a clear identifier, such as <code>user.view</code> or <code>permission.create</code>.
+                            </div>
+                        </div>
+
+                        <div class="alert alert-info border-0 small">
+                            <i class="fa fa-info-circle me-1"></i>
+                            Ensure the updated permission name matches the permissions used in your application.
+                        </div>
+
+                        <hr class="my-4">
+
+                        <div class="d-flex justify-content-end flex-wrap gap-2">
+                            <a href="{{ route('admin.permissions.index') }}"
+                               class="btn btn-light border px-4">
+                                Cancel
+                            </a>
+                            <button type="submit" class="btn btn-primary px-4">
+                                <i class="fa fa-save me-1"></i> Update Permission
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+</div>
 
 @endsection

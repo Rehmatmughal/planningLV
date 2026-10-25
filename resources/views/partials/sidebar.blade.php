@@ -236,6 +236,16 @@
             </div>
         </li>
         @endif
+        {{-- DATABASE BACKUPS --}}
+        @can('database-backup.view')
+        <li class="nav-item">
+            <a href="{{ route('admin.database-backups.index') }}"
+               class="nav-link {{ request()->routeIs('admin.database-backups.*') ? 'active' : '' }}">
+                <i class="fa fa-database fa-fw me-2"></i>
+                <span>Database Backups</span>
+            </a>
+        </li>
+        @endcan
         {{-- =====================================================
             POSSESSION
         ====================================================== --}}

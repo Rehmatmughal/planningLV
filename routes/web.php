@@ -30,6 +30,7 @@ use App\Http\Controllers\PropertyTypeController;
 use App\Http\Controllers\PropertyTypeAssignmentController;
 // use App\Models\PlotCategoryType;
 use App\Http\Controllers\LopMortgageStatusController;
+use App\Http\Controllers\Admin\DatabaseBackupController;
 
 
 
@@ -38,6 +39,13 @@ require __DIR__.'/auth.php';
 // new setting of routes -- Start --
 
 Route::middleware('auth')->group(function () {
+    
+    // Database Backup routes
+    Route::prefix('admin/database-backups') ->name('admin.database-backups.')->group(function () {
+        Route::get('/', [DatabaseBackupController::class, 'index'])->middleware('permission:database-backup.view')->name('index');
+        Route::post('/create', [DatabaseBackupController::class, 'create'])->middleware('permission:database-backup.create')->name('create');
+        Route::get('/download/{filename}', [DatabaseBackupController::class, 'download'])->where('filename', '[A-Za-z0-9_.-]+')->middleware('permission:database-backup.download')->name('download');
+    });
 
     Route::get('/', [DashboardController::class, 'index'])->name('Home');
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
