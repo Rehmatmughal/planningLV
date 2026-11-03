@@ -149,10 +149,16 @@ class AreaVariationController extends Controller
         $sheet->setCellValue('V2', $plot->size->title);  // size of plot
         // $sheet->setCellValue('W2', $variation->measured_date);  // date
 
-        $sheet->setCellValue('W2', \PhpOffice\PhpSpreadsheet\Shared\Date::PHPToExcel(strtotime($variation->measured_date)));
-        $sheet->getStyle('W2')
-            ->getNumberFormat()
-            ->setFormatCode('dd-mm-yyyy');
+        // $sheet->setCellValue('W2', \PhpOffice\PhpSpreadsheet\Shared\Date::PHPToExcel(strtotime($variation->measured_date)));
+        // $sheet->getStyle('W2')
+        //     ->getNumberFormat()
+        //     ->setFormatCode('dd-mm-yyyy');
+        $sheet->setCellValue(
+            'W2',
+            \PhpOffice\PhpSpreadsheet\Shared\Date::stringToExcel(
+                \Carbon\Carbon::parse($variation->measured_date)->format('Y-m-d')
+            )
+        );
 
         $sheet->setCellValue('X2', $plot->category->category_title);                // category of plot
         $sheet->setCellValue('Y2', $variation->measured_by ?? 'N/A');
