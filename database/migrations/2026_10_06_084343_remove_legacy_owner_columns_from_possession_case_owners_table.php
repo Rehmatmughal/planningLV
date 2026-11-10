@@ -9,6 +9,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('possession_case_owners', function (Blueprint $table) {
+            $table->dropIndex(['cnic']);
 
             $table->dropColumn([
                 'owner_name',
@@ -16,7 +17,6 @@ return new class extends Migration
                 'address',
                 'contact_no',
             ]);
-
         });
     }
 

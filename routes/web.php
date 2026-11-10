@@ -303,45 +303,48 @@ Route::middleware(['auth','permission:permission.view'])->prefix('admin')->name(
 
 });
 // AJAX routes of possession-case
-Route::get('possession-cases/ajax/blocks/{projectId}', [PossessionCaseController::class, 'getBlocks'])->name('possession-cases.ajax.blocks');
-Route::get('possession-cases/ajax/streets/{blockId}', [PossessionCaseController::class, 'getStreets'])->name('possession-cases.ajax.streets');
-Route::get('possession-cases/ajax/search-plots', [PossessionCaseController::class, 'searchPlots'])->name('possession-cases.ajax.search-plots');
-Route::get('possession-cases/ajax/property-types/{projectId}', [PossessionCaseController::class, 'getPropertyTypes'])->name('possession-cases.ajax.property-types');
-Route::get('possession-cases/report', [PossessionCaseController::class, 'report'])->name('possession-cases.report');
-Route::resource('possession-cases', PossessionCaseController::class);
-    // imports possession case
+// Phase 1A: require authentication for previously public sensitive modules.
+Route::middleware('auth')->group(function () {
+    Route::get('possession-cases/ajax/blocks/{projectId}', [PossessionCaseController::class, 'getBlocks'])->name('possession-cases.ajax.blocks');
+    Route::get('possession-cases/ajax/streets/{blockId}', [PossessionCaseController::class, 'getStreets'])->name('possession-cases.ajax.streets');
+    Route::get('possession-cases/ajax/search-plots', [PossessionCaseController::class, 'searchPlots'])->name('possession-cases.ajax.search-plots');
+    Route::get('possession-cases/ajax/property-types/{projectId}', [PossessionCaseController::class, 'getPropertyTypes'])->name('possession-cases.ajax.property-types');
+    Route::get('possession-cases/report', [PossessionCaseController::class, 'report'])->name('possession-cases.report');
+    Route::resource('possession-cases', PossessionCaseController::class);
+        // imports possession case
 
-// upload possession case
-    Route::post('/possession-cases/import/validate', [PossessionCaseController::class, 'validateImport'])->name('possession-cases.import.validate');
-    Route::post('/possession-cases/import', [PossessionCaseController::class, 'import'])->name('possession-cases.import');
-    Route::get('/possession-cases/import/preview', [PossessionCaseController::class, 'importPreview'])->name('possession-cases.import.preview');
-    Route::get('/possession-cases/import/validation-result', [PossessionCaseController::class, 'importValidationResult'])->name('possession-cases.import.validation-result');
-    Route::post('/possession-cases/import/execute', [PossessionCaseController::class, 'executeImport'])->name('possession-cases.import.execute');
-    
-// property type Assignment routes
-Route::resource('property-types', PropertyTypeController::class);
-Route::get('/property-type-assignments/blocks/{project_id}',[PropertyTypeAssignmentController::class, 'getBlocks'])->name('property-type-assignments.blocks');
+    // upload possession case
+        Route::post('/possession-cases/import/validate', [PossessionCaseController::class, 'validateImport'])->name('possession-cases.import.validate');
+        Route::post('/possession-cases/import', [PossessionCaseController::class, 'import'])->name('possession-cases.import');
+        Route::get('/possession-cases/import/preview', [PossessionCaseController::class, 'importPreview'])->name('possession-cases.import.preview');
+        Route::get('/possession-cases/import/validation-result', [PossessionCaseController::class, 'importValidationResult'])->name('possession-cases.import.validation-result');
+        Route::post('/possession-cases/import/execute', [PossessionCaseController::class, 'executeImport'])->name('possession-cases.import.execute');
 
-Route::resource('property-type-assignments', PropertyTypeAssignmentController::class
-)->only([
-    'index',
-    'create',
-    'store',
-    'edit',
-    'update',
-    'destroy',
-]);
+    // property type Assignment routes
+    Route::resource('property-types', PropertyTypeController::class);
+    Route::get('/property-type-assignments/blocks/{project_id}',[PropertyTypeAssignmentController::class, 'getBlocks'])->name('property-type-assignments.blocks');
 
-Route::get('/plot-size-assignments/blocks/{project_id}', [PlotSizeAssignmentController::class, 'getBlocks'])->name('plot-size-assignments.blocks');
-Route::get('/plot-size-assignments/sizes/{project_id}', [PlotSizeAssignmentController::class, 'getSizes'])->name('plot-size-assignments.sizes');
-Route::resource('plot-size-assignments', PlotSizeAssignmentController::class)->only([
-    'index',
-    'create',
-    'store',
-    'edit',
-    'update',
-    'destroy',
-]);
+    Route::resource('property-type-assignments', PropertyTypeAssignmentController::class
+    )->only([
+        'index',
+        'create',
+        'store',
+        'edit',
+        'update',
+        'destroy',
+    ]);
+
+    Route::get('/plot-size-assignments/blocks/{project_id}', [PlotSizeAssignmentController::class, 'getBlocks'])->name('plot-size-assignments.blocks');
+    Route::get('/plot-size-assignments/sizes/{project_id}', [PlotSizeAssignmentController::class, 'getSizes'])->name('plot-size-assignments.sizes');
+    Route::resource('plot-size-assignments', PlotSizeAssignmentController::class)->only([
+        'index',
+        'create',
+        'store',
+        'edit',
+        'update',
+        'destroy',
+    ]);
+});
 // test 2 end
 
 // end property type assignment routes
