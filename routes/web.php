@@ -300,7 +300,10 @@ Route::middleware(['auth'])->group(function () {
     // Fetch Streets by Block
     Route::get('/streets/by-block/{block_id}', [StreetController::class, 'getStreetsByBlock'])->name('streets.byBlock');
         // Phase 1F (F5A): unused GET importer also super-admin only.
-    Route::get('/import-area-variations', [AreaVariationController::class, 'importAreaVariations'])->middleware('role:super-admin');
+    // Phase 1H: unique name for the existing GET importer (does not replace POST area-variations.import).
+    Route::get('/import-area-variations', [AreaVariationController::class, 'importAreaVariations'])
+        ->middleware('role:super-admin')
+        ->name('area-variations.import-csv');
     // areavarition filter section depanded dropdown 
     Route::get('/ajax/blocks-by-project/{project}', function ($projectId) {
         return \App\Models\Block::where('project_id', $projectId)->orderBy('block_name')->get(['id', 'block_name']);
@@ -392,8 +395,6 @@ Route::middleware('auth')->group(function () {
         Route::put('property-types/{property_type}', [PropertyTypeController::class, 'update'])->name('property-types.update');
         Route::patch('property-types/{property_type}', [PropertyTypeController::class, 'update']);
         Route::delete('property-types/{property_type}', [PropertyTypeController::class, 'destroy'])->name('property-types.destroy');
-        // Keep show named route for compatibility; method may be unimplemented.
-        Route::get('property-types/{property_type}', [PropertyTypeController::class, 'show'])->name('property-types.show');
 
         Route::get('property-type-assignments/create', [PropertyTypeAssignmentController::class, 'create'])->name('property-type-assignments.create');
         Route::post('property-type-assignments', [PropertyTypeAssignmentController::class, 'store'])->name('property-type-assignments.store');

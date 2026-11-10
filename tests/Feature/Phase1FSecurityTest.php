@@ -199,7 +199,7 @@ test('area variation http import is super-admin only', function () {
         ->assertForbidden();
 
     $this->actingAs($creator)
-        ->get('/import-area-variations')
+        ->get(route('area-variations.import-csv'))
         ->assertForbidden();
 
     expect($this->actingAs($super)->post(route('area-variations.import'))->status())
