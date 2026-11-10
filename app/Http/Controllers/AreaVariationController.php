@@ -55,7 +55,7 @@ class AreaVariationController extends Controller
     }
 
 
-    // new import method from command and button
+    // Phase 1F (F5A): HTTP import — super-admin only (route middleware).
     public function import()
     {
         try {
@@ -63,18 +63,41 @@ class AreaVariationController extends Controller
             $output = Artisan::output();
             return redirect()
                 ->back()
-                // ->with('success', $output);
                 ->with('import_success', $output);
         } catch (\Throwable $e) {
+            Log::error('Area variation HTTP import failed.', [
+                'user_id' => auth()->id(),
+                'error' => $e->getMessage(),
+            ]);
+
             return redirect()
                 ->back()
                 ->with(
-                    // 'ierror',
                     'import_error',
-                    'Area Variation import failed: ' .
-                    $e->getMessage()
+                    'Area Variation import failed. Please check the server log for details.'
                 );
         }
+    }
+
+    /**
+     * Build a Content-Disposition-safe download filename from whitelisted fields.
+     */
+    private function safeExcelFilename(array $parts): string
+    {
+        $safe = [];
+
+        foreach ($parts as $part) {
+            $value = str_replace(
+                ["\r", "\n", '"', '\\', '/', ':', ';'],
+                '-',
+                (string) $part
+            );
+            $value = preg_replace('/[^A-Za-z0-9._-]+/', '-', $value) ?? '';
+            $value = trim($value, '.-_');
+            $safe[] = $value !== '' ? $value : 'na';
+        }
+
+        return implode('_', $safe).'.xlsx';
     }
 
     public function exportExcel($id)
@@ -91,12 +114,13 @@ class AreaVariationController extends Controller
 
         $plot = $variation->plot;
 
-        $filename =
-            $plot->project->project_name."_".
-            $plot->block->block_name."_".
-            $plot->plot_number."_".
-            $plot->street->street_name."_".
-            $variation->measured_date.".xlsx";
+        $filename = $this->safeExcelFilename([
+            $plot->project->project_name ?? 'project',
+            $plot->block->block_name ?? 'block',
+            $plot->plot_number ?? 'plot',
+            $plot->street->street_name ?? 'street',
+            $variation->measured_date ?? 'date',
+        ]);
 
             // dd($variation);
 

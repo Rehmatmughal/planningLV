@@ -138,10 +138,10 @@ Route::middleware('auth')->group(function () {
         Route::get('/development/create', [DevelopmentStatusController::class, 'create'])->middleware('permission:development.create')->name('development.create');
         Route::get('/development/search-plots', [DevelopmentStatusController::class, 'searchPlots'])->middleware('permission:development.create')->name('development.search-plots');
         Route::post('/development', [DevelopmentStatusController::class, 'store'])->middleware('permission:development.create')->name('development.store');
-        Route::get('/development/export-excel', [DevelopmentStatusController::class, 'exportExcel'])->middleware('permission:development.view')->name('development.export-excel');
+        Route::get('/development/export-excel', [DevelopmentStatusController::class, 'exportExcel'])->middleware('permission:development.excel')->name('development.export-excel');
         Route::get('/development/{plot}/edit', [DevelopmentStatusController::class, 'edit'])->middleware('permission:development.edit')->name('development.edit');
         Route::put('/development/{plot}', [DevelopmentStatusController::class, 'update'])->middleware('permission:development.edit')->name('development.update');
-        Route::delete('/development/{plot}', [DevelopmentStatusController::class, 'destroy'])->middleware('permission:development.edit')->name('development.destroy');
+        Route::delete('/development/{plot}', [DevelopmentStatusController::class, 'destroy'])->middleware('permission:development.delete')->name('development.destroy');
     });
 
     // Phase 1B: possession-case mutations temporarily limited to admin|super-admin.
@@ -152,9 +152,9 @@ Route::middleware('auth')->group(function () {
     // route for auto possession no
     Route::get('/possession-cases/ajax/possession-preview/{plotId}', [PossessionCaseController::class, 'getPossessionPreview'])->name('possession-cases.ajax.possession-preview');
 
-    // owner routes
-    Route::get('/owners', [OwnerController::class, 'index'])->name('owners.index');
+    // Phase 1F: owner index PII restricted to admin|super-admin (mutations already gated).
     Route::middleware('role:admin|super-admin')->group(function () {
+        Route::get('/owners', [OwnerController::class, 'index'])->name('owners.index');
         Route::post('/owners/import', [OwnerController::class, 'import'])->name('owners.import');
         Route::get('/owners/find-by-cnic', [OwnerController::class, 'findByCnic'])->name('owners.findByCnic');
         Route::get('/owners/create', [OwnerController::class, 'create'])->name('owners.create');
@@ -236,11 +236,12 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/blocks/createpsproject/{project_id?}', [BlockController::class, 'createpsproject'])->middleware('permission:block.create')->name('blocks.createpsproject');
     Route::post('/save-block', [BlockController::class, 'saveBlock'])->middleware('permission:block.create')->name('saveblock');
     // for blockwise plot list
-    Route::get('/get-plots/{block_id}', [PlotController::class, 'blockwise'])->name('getplots');
+    // Phase 1F: plot-sensitive reads require plot.view.
+    Route::get('/get-plots/{block_id}', [PlotController::class, 'blockwise'])->middleware('permission:plot.view')->name('getplots');
     // plot detail print route 
-    Route::get('/plot/{id}/print', [PlotController::class, 'print'])->name('plot.print');
+    Route::get('/plot/{id}/print', [PlotController::class, 'print'])->middleware('permission:plot.view')->name('plot.print');
     // plot coordinate 
-    Route::get('/plot/{plot}/googlemap', [PlotController::class, 'getMap'])->name('googlemap.index');    
+    Route::get('/plot/{plot}/googlemap', [PlotController::class, 'getMap'])->middleware('permission:plot.view')->name('googlemap.index');    
     // new store routes
     Route::get('/area-variations/create/{plot}', [AreaVariationController::class, 'create'])
         ->middleware('permission:areavariation.create')
@@ -288,17 +289,18 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/area-variations/{id}/print', [AreaVariationController::class, 'print'])->middleware('permission:areavariation.view')->name('area_variations.print');
     Route::post('/area-variations/{id}/verify', [AreaVariationController::class, 'verify'])->middleware('permission:areavariation.verify')->name('area_variations.verify');
     Route::post('/area-variations/{id}/mark-printed', [AreaVariationController::class, 'markAsPrinted'])->middleware('permission:areavariation.markprinted')->name('area_variations.markPrinted');
-    Route::post('/area-variations/import', [AreaVariationController::class, 'import'])->middleware('permission:areavariation.create')->name('area-variations.import');
+    // Phase 1F (F5A): HTTP area-variation import restricted to super-admin.
+    Route::post('/area-variations/import', [AreaVariationController::class, 'import'])->middleware('role:super-admin')->name('area-variations.import');
     Route::get('/area-variations/export-all', [AreaVariationController::class, 'exportAll'])->middleware('permission:areavariation.view')->name('area-variations.export-all');
 
-    // Plots Filtering (AJAX)
-    Route::get('/plots/filter', [PlotController::class, 'filter'])->name('plots.filter');
+    // Phase 1F: plot filter requires plot.view. Dropdown helpers stay auth-only.
+    Route::get('/plots/filter', [PlotController::class, 'filter'])->middleware('permission:plot.view')->name('plots.filter');
     // Fetch Blocks by Project
     Route::get('/blocks/by-project/{project_id}', [BlockController::class, 'getBlocksByProject'])->name('blocks.byProject');
     // Fetch Streets by Block
     Route::get('/streets/by-block/{block_id}', [StreetController::class, 'getStreetsByBlock'])->name('streets.byBlock');
-        // for import area variations
-    Route::get('/import-area-variations', [AreaVariationController::class, 'importAreaVariations'])->middleware('permission:areavariation.create');
+        // Phase 1F (F5A): unused GET importer also super-admin only.
+    Route::get('/import-area-variations', [AreaVariationController::class, 'importAreaVariations'])->middleware('role:super-admin');
     // areavarition filter section depanded dropdown 
     Route::get('/ajax/blocks-by-project/{project}', function ($projectId) {
         return \App\Models\Block::where('project_id', $projectId)->orderBy('block_name')->get(['id', 'block_name']);

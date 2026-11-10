@@ -66,7 +66,7 @@
 
         
         <div>
-            @can('development.view')
+            @can('development.excel')
                 <a href="{{ route('development.export-excel', request()->query()) }}"
                 class="btn btn-success">
                     <i class="bi bi-file-earmark-excel"></i>

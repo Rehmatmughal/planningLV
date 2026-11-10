@@ -19,8 +19,8 @@
 
     {{-- Right Side Actions --}}
     <div class="d-flex gap-2 align-items-center">
-        {{-- Import Area Variations --}}
-        @can('areavariation.create')
+        {{-- Phase 1F (F5A): HTTP import — super-admin only --}}
+        @role('super-admin')
         <form action="{{ route('area-variations.import') }}"
               method="POST"
               class="d-inline">
@@ -34,7 +34,7 @@
             </button>
 
         </form>
-        @endcan
+        @endrole
         
         @can('areavariation.view')
         <a href="{{ route('area-variations.export-all') }}"

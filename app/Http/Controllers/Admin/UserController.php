@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\CoreRoleGuard;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -15,8 +16,6 @@ use Spatie\Permission\Models\Role;
 
 class UserController extends Controller implements HasMiddleware
 {
-    private const PROTECTED_ROLES = ['admin', 'super-admin'];
-
     public static function middleware(): array
     {
         return [
@@ -34,20 +33,6 @@ class UserController extends Controller implements HasMiddleware
         ];
     }
 
-    /**
-     * Normalize a role name for reserved/protected comparisons.
-     * Does not mutate persisted records — comparison only.
-     */
-    private function normalizeRoleName(?string $name): string
-    {
-        return strtolower(trim((string) $name));
-    }
-
-    private function isReservedRoleName(?string $name): bool
-    {
-        return in_array($this->normalizeRoleName($name), self::PROTECTED_ROLES, true);
-    }
-
     private function availableRoles(User $actor): array
     {
         $names = Role::query()->pluck('name')->all();
@@ -58,54 +43,15 @@ class UserController extends Controller implements HasMiddleware
 
         return array_values(array_filter(
             $names,
-            fn (string $name): bool => ! $this->isReservedRoleName($name)
+            fn (string $name): bool => ! CoreRoleGuard::isReservedRoleName($name)
         ));
     }
 
     private function targetHasProtectedRole(User $target): bool
     {
         return $target->getRoleNames()->contains(
-            fn ($name): bool => $this->isReservedRoleName($name)
+            fn ($name): bool => CoreRoleGuard::isReservedRoleName($name)
         );
-    }
-
-    /**
-     * Block operations that would leave zero holders of a canonical core role.
-     * Counts Spatie role records named exactly admin / super-admin only.
-     *
-     * @param  string|null  $newRole  Replacement role for updates; null means deletion (all roles removed).
-     */
-    private function ensureNotRemovingLastCoreRoleHolder(User $target, ?string $newRole = null): void
-    {
-        $normalizedNew = $newRole === null
-            ? null
-            : $this->normalizeRoleName($newRole);
-
-        foreach (self::PROTECTED_ROLES as $coreRole) {
-            if (! $target->hasRole($coreRole)) {
-                continue;
-            }
-
-            if ($normalizedNew === $coreRole) {
-                continue;
-            }
-
-            if (User::role($coreRole)->count() > 1) {
-                continue;
-            }
-
-            if ($newRole === null) {
-                abort(
-                    403,
-                    "The last {$coreRole} account cannot be deleted."
-                );
-            }
-
-            abort(
-                403,
-                "The last {$coreRole} cannot be demoted."
-            );
-        }
     }
 
     private function ensureCanManageTarget(
@@ -227,7 +173,7 @@ class UserController extends Controller implements HasMiddleware
         if (! $isEditingOwnAccount) {
             $newRole = $validated['role'];
 
-            $this->ensureNotRemovingLastCoreRoleHolder($user, $newRole);
+            CoreRoleGuard::ensureNotRemovingLastCoreRoleHolder($user, $newRole);
 
             $user->syncRoles([$newRole]);
         }
@@ -284,7 +230,7 @@ class UserController extends Controller implements HasMiddleware
             abort(403, 'You cannot delete your own account here.');
         }
 
-        $this->ensureNotRemovingLastCoreRoleHolder($user, null);
+        CoreRoleGuard::ensureNotRemovingLastCoreRoleHolder($user, null);
 
         $user->delete();
 

@@ -288,13 +288,15 @@
                     <i class="fa fa-file-signature fa-fw me-2"></i>
                     <span>Possession Cases</span>
                 </a>
-                {{-- Owners --}}
+                {{-- Phase 1F: Owners PII — admin|super-admin only --}}
+                @role('admin|super-admin')
                 <a href="{{ route('owners.index') }}"
                    class="nav-link sidebar-submenu
                    {{ request()->routeIs('owners.*') ? 'active' : '' }}">
                     <i class="fa fa-users fa-fw me-2"></i>
                     <span>Owners</span>
                 </a>
+                @endrole
             </div>
         </li>
         @endauth
