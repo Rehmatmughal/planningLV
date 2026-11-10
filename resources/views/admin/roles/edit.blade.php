@@ -60,11 +60,18 @@
                         class="form-control form-control-sm @error('name') is-invalid @enderror"
                         placeholder="Enter role name"
                         required
+                        @if(!empty($isProtectedRole)) readonly @endif
                     >
 
                     @error('name')
                         <div class="invalid-feedback">{{ $message }}</div>
                     @enderror
+
+                    @if(!empty($isProtectedRole))
+                        <div class="form-text text-muted small">
+                            Protected role name cannot be changed. Permissions may be updated by a super-admin only.
+                        </div>
+                    @endif
                 </div>
 
                 <div class="d-flex justify-content-between align-items-center mb-2">

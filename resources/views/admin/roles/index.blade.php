@@ -16,10 +16,12 @@
             </p>
         </div>
 
+        @can('role.create')
         <a href="{{ route('admin.roles.create') }}"
            class="btn btn-primary btn-sm px-3 py-2 shadow-sm">
             <i class="fa fa-plus me-1"></i> Create Role
         </a>
+        @endcan
     </div>
 
     {{-- Success Message --}}
@@ -87,16 +89,23 @@
 
                                 <td class="text-end pe-3">
                                     <div class="d-inline-flex align-items-center gap-2">
+                                        @php
+                                            $isProtectedCoreRole = in_array(strtolower(trim((string) $role->name)), ['super-admin', 'admin'], true);
+                                            $canEditThisRole = auth()->user()->can('role.edit')
+                                                && (! $isProtectedCoreRole || auth()->user()->hasRole('super-admin'));
+                                            $canDeleteThisRole = auth()->user()->can('role.delete')
+                                                && ! $isProtectedCoreRole;
+                                        @endphp
 
-                                        @can('role.edit')
+                                        @if ($canEditThisRole)
                                             <a href="{{ route('admin.roles.edit', $role->id) }}"
                                                class="btn btn-sm btn-outline-primary"
                                                title="Edit role">
                                                 <i class="fa fa-edit me-1"></i>Edit
                                             </a>
-                                        @endcan
+                                        @endif
 
-                                        @can('role.delete')
+                                        @if ($canDeleteThisRole)
                                             <form action="{{ route('admin.roles.destroy', $role->id) }}"
                                                   method="POST"
                                                   onsubmit="return confirm('Are you sure you want to delete this role?');">
@@ -109,9 +118,9 @@
                                                     <i class="fa fa-trash me-1"></i>Delete
                                                 </button>
                                             </form>
-                                        @endcan
+                                        @endif
 
-                                        @if (!auth()->user()->can('role.edit') && !auth()->user()->can('role.delete'))
+                                        @if (! $canEditThisRole && ! $canDeleteThisRole)
                                             <span class="text-muted small">
                                                 <i class="fa fa-lock me-1"></i>No actions
                                             </span>
