@@ -69,13 +69,16 @@
                     <span>Plot Sizes</span>
                 </a>
                 {{-- Plot Categories --}}
+                @can('category.view')
                 <a href="{{ route('categories.index') }}"
                    class="nav-link sidebar-submenu
                    {{ request()->routeIs('categories.*') ? 'active' : '' }}">
                     <i class="fa fa-layer-group fa-fw me-2"></i>
                     <span>Plot Categories</span>
                 </a>
+                @endcan
                 {{-- Property Type Assignments --}}
+                @role('admin|super-admin')
                 <a href="{{ route('property-type-assignments.index') }}"
                    class="nav-link sidebar-submenu
                    {{ request()->routeIs('property-type-assignments.*') ? 'active' : '' }}">
@@ -89,6 +92,7 @@
                     <i class="fa fa-list-check fa-fw me-2"></i>
                     <span>Plot Size Assignments</span>
                 </a>
+                @endrole
             </div>
         </li>
         {{-- 3 items --}}
@@ -156,6 +160,7 @@
         {{-- =====================================================
             AREA VARIATION
         ====================================================== --}}
+        @can('areavariation.view')
         <li class="nav-item">
             <a href="{{ route('area_variations.index') }}"
                class="nav-link {{ request()->routeIs('area_variations.*') ? 'active' : '' }}">
@@ -163,6 +168,7 @@
                 <span>Area Variation</span>
             </a>
         </li>
+        @endcan
         {{-- =====================================================
             ACCESS CONTROL
         ====================================================== --}}
@@ -249,6 +255,7 @@
         {{-- =====================================================
             POSSESSION
         ====================================================== --}}
+        @auth
         <li class="nav-item">
 
             <a class="nav-link"
@@ -290,6 +297,7 @@
                 </a>
             </div>
         </li>
+        @endauth
     </ul>
 </div>
 {{-- =============================================================

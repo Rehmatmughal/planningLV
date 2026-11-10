@@ -26,11 +26,13 @@
 
         </button>
 
+        @role('admin|super-admin')
         <a href="{{ route('possession-cases.create') }}"
            class="btn btn-primary">
             <i class="bi bi-plus-circle"></i>
             New Possession Case
         </a>
+        @endrole
 
     </div>
 
@@ -689,6 +691,7 @@
                                         </a>
 
 
+                                        @role('admin|super-admin')
                                         {{-- Edit --}}
                                         <a href="{{ route('possession-cases.edit', $case) }}"
                                            class="btn btn-sm btn-warning"
@@ -717,6 +720,7 @@
                                             </button>
 
                                         </form>
+                                        @endrole
 
                                     </div>
 

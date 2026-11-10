@@ -20,6 +20,7 @@
     {{-- Right Side Actions --}}
     <div class="d-flex gap-2 align-items-center">
         {{-- Import Area Variations --}}
+        @can('areavariation.create')
         <form action="{{ route('area-variations.import') }}"
               method="POST"
               class="d-inline">
@@ -33,11 +34,14 @@
             </button>
 
         </form>
+        @endcan
         
+        @can('areavariation.view')
         <a href="{{ route('area-variations.export-all') }}"
         class="btn btn-success">
             Export Excel
         </a>
+        @endcan
 
         {{-- Workflow Summary --}}
 
@@ -465,10 +469,12 @@
                                 </a>
 
                                 {{-- Edit --}}
+                                @can('areavariation.edit')
                                 <a href="{{ route('area_variations.edit', $av->id) }}"
                                 class="btn btn-sm btn-warning mb-1">
                                     Edit
                                 </a>
+                                @endcan
 
 
                                 {{-- ========================= --}}
@@ -496,26 +502,31 @@
                                 @elseif($av->workflow_status === 2)
 
                                     {{-- Ready for Print → Print --}}
+                                    @can('areavariation.view')
                                     <a href="{{ route('area_variations.print', $av->id) }}"
                                     class="btn btn-sm btn-primary mb-1">
                                         Print
                                     </a>
+                                    @endcan
 
                                 @elseif($av->workflow_status === 3)
 
                                     {{-- Already Printed --}}
+                                    @can('areavariation.view')
                                     <a href="{{ route('area_variations.print', $av->id) }}"
                                     class="btn btn-sm btn-secondary mb-1">
                                         Re-Print
                                     </a>
+                                    @endcan
 
                                 @endif
 
 
                                 {{-- ========================= --}}
-                                {{-- DELETE --}}
+                                {{-- DELETE (super-admin only this phase) --}}
                                 {{-- ========================= --}}
 
+                                @role('super-admin')
                                 <form action="{{ route('area_variations.destroy', $av->id) }}"
                                     method="POST"
                                     style="display:inline-block;">
@@ -530,6 +541,7 @@
                                     </button>
 
                                 </form>
+                                @endrole
 
                             </td>
                             {{-- <td style="white-space:nowrap;">

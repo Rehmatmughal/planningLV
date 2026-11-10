@@ -57,7 +57,7 @@
     <div class="tab-content border border-top-0 p-4" id="plotTabsContent">
         {{-- DEVELOPMENT TAB --}}
         <div class="tab-pane fade show active" id="development" role="tabpanel">
-            <form action="{{ route('development.store') }}" method="POST">
+            <form action="{{ route('development.storeOrUpdate') }}" method="POST">
                 @csrf
                 <input type="hidden" name="plot_id" value="{{ $plot->id }}">
 
