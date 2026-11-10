@@ -14,11 +14,11 @@
             </p>
         </div>
 
-        @can('permission.create')
+        @role('super-admin')
             <a href="{{ route('admin.permissions.create') }}" class="btn btn-primary">
                 <i class="fa fa-plus me-1"></i> Create Permission
             </a>
-        @endcan
+        @endrole
     </div>
 
     @if (session('success'))
@@ -85,6 +85,9 @@
                     </thead>
                     <tbody>
                         @forelse ($permissions as $permission)
+                            @php
+                                $isAssigned = ($permission->roles_count ?? 0) > 0;
+                            @endphp
                             <tr>
                                 <td class="ps-4 text-muted">{{ $loop->iteration }}</td>
                                 <td>
@@ -92,36 +95,43 @@
                                         <span class="rounded-2 bg-light text-primary p-2">
                                             <i class="fa fa-lock"></i>
                                         </span>
-                                        <span class="fw-semibold">{{ $permission->name }}</span>
+                                        <div>
+                                            <span class="fw-semibold">{{ $permission->name }}</span>
+                                            @if ($isAssigned)
+                                                <div class="small text-muted">
+                                                    Assigned to {{ $permission->roles_count }} role(s) — not deletable
+                                                </div>
+                                            @else
+                                                <div class="small text-muted">Unused — not assigned to any role</div>
+                                            @endif
+                                        </div>
                                     </div>
                                 </td>
                                 <td class="text-end pe-4">
-                                    <div class="d-inline-flex justify-content-end gap-2">
-                                        @can('permission.edit')
+                                    <div class="d-inline-flex justify-content-end gap-2 align-items-center">
+                                        @can('permission.view')
                                             <a href="{{ route('admin.permissions.edit', $permission) }}"
                                                class="btn btn-sm btn-outline-primary"
-                                               title="Edit permission">
-                                                <i class="fa fa-edit me-1"></i> Edit
+                                               title="View permission details">
+                                                <i class="fa fa-eye me-1"></i> Details
                                             </a>
                                         @endcan
 
-                                        @can('permission.delete')
-                                            <form action="{{ route('admin.permissions.destroy', $permission) }}"
-                                                  method="POST"
-                                                  onsubmit="return confirm('Are you sure you want to delete this permission?');">
-                                                @csrf
-                                                @method('DELETE')
-                                                <button type="submit"
-                                                        class="btn btn-sm btn-outline-danger"
-                                                        title="Delete permission">
-                                                    <i class="fa fa-trash me-1"></i> Delete
-                                                </button>
-                                            </form>
-                                        @endcan
-
-                                        @if (!auth()->user()->can('permission.edit') && !auth()->user()->can('permission.delete'))
-                                            <span class="text-muted small">No actions available</span>
-                                        @endif
+                                        @role('super-admin')
+                                            @if (! $isAssigned)
+                                                <form action="{{ route('admin.permissions.destroy', $permission) }}"
+                                                      method="POST"
+                                                      onsubmit="return confirm('Delete this unused permission?');">
+                                                    @csrf
+                                                    @method('DELETE')
+                                                    <button type="submit"
+                                                            class="btn btn-sm btn-outline-danger"
+                                                            title="Delete unused permission">
+                                                        <i class="fa fa-trash me-1"></i> Delete
+                                                    </button>
+                                                </form>
+                                            @endif
+                                        @endrole
                                     </div>
                                 </td>
                             </tr>
@@ -135,12 +145,12 @@
                                     <p class="text-muted small mb-3">
                                         No permissions have been added to the system yet.
                                     </p>
-                                    @can('permission.create')
+                                    @role('super-admin')
                                         <a href="{{ route('admin.permissions.create') }}"
                                            class="btn btn-primary btn-sm">
                                             <i class="fa fa-plus me-1"></i> Add First Permission
                                         </a>
-                                    @endcan
+                                    @endrole
                                 </td>
                             </tr>
                         @endforelse

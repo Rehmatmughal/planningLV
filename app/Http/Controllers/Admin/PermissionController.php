@@ -4,83 +4,96 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Spatie\Permission\Models\Permission;
-
 
 class PermissionController extends Controller
 {
+    private function isSuperAdmin(?\Illuminate\Contracts\Auth\Authenticatable $user): bool
+    {
+        return $user !== null
+            && method_exists($user, 'hasRole')
+            && $user->hasRole('super-admin');
+    }
+
     public function index()
     {
-        // $permissions = Permission::all();
-        $permissions = Permission::orderBy('name')->get();
+        $permissions = Permission::query()
+            ->withCount('roles')
+            ->orderBy('name')
+            ->get();
+
         return view('admin.permissions.index', compact('permissions'));
     }
 
-    public function create()
+    public function create(Request $request)
     {
+        if (! $this->isSuperAdmin($request->user())) {
+            abort(403, 'Only a super-admin may create permissions.');
+        }
+
         return view('admin.permissions.create');
-        
     }
 
     public function store(Request $request)
     {
-        $request->validate([
-            'name' => 'required|unique:permissions,name'
+        if (! $this->isSuperAdmin($request->user())) {
+            abort(403, 'Only a super-admin may create permissions.');
+        }
+
+        $validated = $request->validate([
+            'name' => [
+                'required',
+                'string',
+                'max:255',
+                Rule::unique('permissions', 'name')->where(
+                    fn ($query) => $query->where('guard_name', 'web')
+                ),
+            ],
         ]);
 
         Permission::create([
-            'name' => $request->name
+            'name' => $validated['name'],
+            'guard_name' => 'web',
         ]);
-
-        // Permission::create([
-        //     'name' => $request->name
-        // ]);
 
         return redirect()
             ->route('admin.permissions.index')
-            ->with('success', 'Permission updated');
-        // return redirect()->route('admin.permissions.index');
+            ->with('success', 'Permission created');
     }
 
-    public function destroy(Permission $permission)
+    public function edit(Permission $permission)
     {
-        $protected = [
-            'user.view',
-            'role.view',
-            'permission.view',
-        ];
+        $permission->loadCount('roles');
 
-        if (in_array($permission->name, $protected)) {
-            abort(403, 'This permission is protected.');
-            // return back()->with('error', 'This permission cannot be deleted');
-
-        }
-        
-        $permission->roles()->detach();
-        $permission->delete();
-
-        return redirect()->back()->with('success', 'Permission deleted successfully');
-    }
-
-    public function edit(Permission $permission){   // 👈 MUST exist
-        
         return view('admin.permissions.edit', compact('permission'));
     }
+
+    /**
+     * Permission names are immutable for all users, including super-admin.
+     */
     public function update(Request $request, Permission $permission)
     {
-        $request->validate([
-            'name' => 'required|unique:permissions,name,' . $permission->id,
-        ]);
-
-        $permission->update([
-            'name' => $request->name,
-        ]);
-
-        return redirect()
-            ->route('admin.permissions.index')
-            ->with('success', 'Permission updated successfully');
+        abort(403, 'Permission names cannot be changed.');
     }
 
+    public function destroy(Request $request, Permission $permission)
+    {
+        if (! $this->isSuperAdmin($request->user())) {
+            abort(403, 'Only a super-admin may delete permissions.');
+        }
 
+        if ($permission->roles()->exists()) {
+            return back()->with(
+                'error',
+                'This permission is assigned to one or more roles and cannot be deleted.'
+            );
+        }
 
+        $permission->delete();
+
+        return redirect()
+            ->back()
+            ->with('success', 'Permission deleted successfully');
+    }
 }

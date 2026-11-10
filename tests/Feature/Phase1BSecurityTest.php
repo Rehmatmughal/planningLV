@@ -150,10 +150,11 @@ test('permission resource requires per-action permissions', function () {
     $this->actingAs($viewer)->post('/admin/permissions', ['name' => 'tmp.perm'])->assertForbidden();
 });
 
-test('admin with permission.create can open permission create form', function () {
+test('admin with permission.create cannot open permission create form', function () {
+    // Phase 1D: permission creation is restricted to super-admin even if permission.create is assigned.
     $admin = phase1bUser('admin', ['permission.view', 'permission.create']);
 
-    $this->actingAs($admin)->get('/admin/permissions/create')->assertOk();
+    $this->actingAs($admin)->get('/admin/permissions/create')->assertForbidden();
 });
 
 test('staff cannot mutate deferred modules', function () {

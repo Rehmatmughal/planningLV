@@ -325,16 +325,26 @@ Route::middleware(['auth','permission:role.view'])->prefix('admin')->name('admin
 
 });
 
-// Phase 1B: permissions resource — per-action permission middleware
+// Phase 1B/1D: permissions — view by permission; create/delete super-admin only; names immutable.
 Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/permissions', [PermissionController::class, 'index'])->middleware('permission:permission.view')->name('permissions.index');
-    Route::get('/permissions/create', [PermissionController::class, 'create'])->middleware('permission:permission.create')->name('permissions.create');
-    Route::post('/permissions', [PermissionController::class, 'store'])->middleware('permission:permission.create')->name('permissions.store');
-    // show intentionally omitted — PermissionController has no show() method.
-    Route::get('/permissions/{permission}/edit', [PermissionController::class, 'edit'])->middleware('permission:permission.edit')->name('permissions.edit');
-    Route::put('/permissions/{permission}', [PermissionController::class, 'update'])->middleware('permission:permission.edit')->name('permissions.update');
-    Route::patch('/permissions/{permission}', [PermissionController::class, 'update'])->middleware('permission:permission.edit');
-    Route::delete('/permissions/{permission}', [PermissionController::class, 'destroy'])->middleware('permission:permission.delete')->name('permissions.destroy');
+    Route::get('/permissions/create', [PermissionController::class, 'create'])
+        ->middleware(['role:super-admin', 'permission:permission.create'])
+        ->name('permissions.create');
+    Route::post('/permissions', [PermissionController::class, 'store'])
+        ->middleware(['role:super-admin', 'permission:permission.create'])
+        ->name('permissions.store');
+    // Read-only details (permission names are immutable — update always 403).
+    Route::get('/permissions/{permission}/edit', [PermissionController::class, 'edit'])
+        ->middleware('permission:permission.view')
+        ->name('permissions.edit');
+    // Names are immutable — endpoint retained for compatibility but always 403 in controller.
+    Route::put('/permissions/{permission}', [PermissionController::class, 'update'])
+        ->name('permissions.update');
+    Route::patch('/permissions/{permission}', [PermissionController::class, 'update']);
+    Route::delete('/permissions/{permission}', [PermissionController::class, 'destroy'])
+        ->middleware(['role:super-admin', 'permission:permission.delete'])
+        ->name('permissions.destroy');
 });
 
 // AJAX routes of possession-case
