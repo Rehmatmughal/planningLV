@@ -6,6 +6,7 @@
     $currentUser = auth()->user();
     $isSuperAdmin = $currentUser && $currentUser->hasRole('super-admin');
     $superAdminCount = \App\Models\User::role('super-admin')->count();
+    $adminCount = \App\Models\User::role('admin')->count();
 @endphp
 
 <div class="container-fluid py-3">
@@ -180,6 +181,10 @@
                                 && (
                                     !$user->hasRole('super-admin')
                                     || $superAdminCount > 1
+                                )
+                                && (
+                                    !$user->hasRole('admin')
+                                    || $adminCount > 1
                                 );
                         @endphp
 
