@@ -5,6 +5,7 @@
 .phpactor.json
 .phpunit.result.cache
 .env
+org.gitignore
 /.fleet
 /.idea
 /.nova
@@ -23,4 +24,5 @@
 org.gitignore
 Homestead.json
 Homestead.yaml
+resources 08-12-2026.zip
 Thumbs.db

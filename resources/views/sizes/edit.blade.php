@@ -30,14 +30,75 @@
                 @method('PUT')
 
                 {{-- Size Title --}}
-                <div class="mb-3">
+                {{-- <div class="mb-3">
                     <label class="form-label">Size Title <span class="text-danger">*</span></label>
                     <input type="text"
                            name="title"
                            class="form-control"
                            value="{{ old('title', $size->title) }}"
                            required>
+                </div> --}}
+                {{-- new with area --}}
+
+                {{-- Size Title --}}
+                <div class="mb-3">
+                    <label class="form-label">
+                        Size Title <span class="text-danger">*</span>
+                        <small id="calculated-area"
+                            class="text-muted ms-2"
+                            style="font-weight: normal;">
+                        </small>
+                    </label>
+
+                    <input type="text"
+                        id="size-title"
+                        name="title"
+                        class="form-control"
+                        value="{{ old('title', $size->title) }}"
+                        required>
                 </div>
+
+                <script>
+                document.addEventListener('DOMContentLoaded', function () {
+                    const titleInput = document.getElementById('size-title');
+                    const areaPreview = document.getElementById('calculated-area');
+
+                    function calculateArea() {
+                        const title = titleInput.value.trim();
+
+                        // Hide preview for unsupported titles
+                        areaPreview.textContent = '';
+
+                        // Match dimensions such as 25x50, 30 x 50
+                        const match = title.match(/^(\d+(?:\.\d+)?)\s*x\s*(\d+(?:\.\d+)?)$/i);
+
+                        if (!match) {
+                            return;
+                        }
+
+                        const width = parseFloat(match[1]);
+                        const length = parseFloat(match[2]);
+
+                        if (
+                            !Number.isFinite(width) ||
+                            !Number.isFinite(length) ||
+                            width <= 0 ||
+                            length <= 0
+                        ) {
+                            return;
+                        }
+
+                        const area = (width * length) / 9;
+
+                        areaPreview.textContent = '≈ ' + area.toFixed(2) + ' Sq. Yd.';
+                    }
+
+                    titleInput.addEventListener('input', calculateArea);
+
+                    // Calculate preview when edit form initially loads
+                    calculateArea();
+                });
+                </script>
 
                 {{-- Size Area --}}
                 <div class="mb-3">
@@ -71,4 +132,5 @@
     </div>
 
 </div>
+
 @endsection
