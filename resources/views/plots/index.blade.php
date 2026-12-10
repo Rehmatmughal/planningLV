@@ -1,144 +1,175 @@
-@extends('app')
+﻿@extends('app')
 
 @section('content')
-<div class="container-fluid mt-3">
+<style>
+    .plots-page .plots-table {
+        table-layout: fixed;
+        width: 100%;
+    }
+    .plots-page .plots-table th,
+    .plots-page .plots-table td {
+        vertical-align: middle;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .plots-page .plots-table th {
+        white-space: nowrap;
+    }
+    .plots-page .col-type { width: 11%; }
+    .plots-page .col-block-plot { width: 8%; white-space: nowrap; }
+    .plots-page .col-street { width: 9%; }
+    .plots-page .col-size { width: 7%; white-space: nowrap; }
+    .plots-page .col-category { width: 12%; }
+    .plots-page .col-lop { width: 8%; white-space: nowrap; }
+    .plots-page .col-dev { width: 11%; }
+    .plots-page .col-area { width: 6%; white-space: nowrap; }
+    .plots-page .col-remarks { width: 12%; }
+    .plots-page .col-av { width: 5%; white-space: nowrap; }
+    .plots-page .col-actions { width: 11%; white-space: nowrap; }
+</style>
+
+<div class="container-fluid plots-page">
+
+    @if (session('success'))
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="bi bi-check-circle me-1"></i>
+            {{ session('success') }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    @endif
+
+    @if (session('error'))
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="bi bi-exclamation-triangle me-1"></i>
+            {{ session('error') }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    @endif
 
     <div class="d-flex justify-content-between align-items-center mb-3">
-        {{-- <h4 class="fw-bold">Plots Management</h4> --}}
-        {{-- new heading start --}}
         <div>
-            <h4 class="fw-bold mb-0">
+            <h4 class="mb-1">
                 @if($currentStreet)
-                    🏘️ Plots in Street -
-                    <span class="text-primary">
-                        {{ $currentStreet->street_name }}
-                    </span>
+                    Plots —
+                    <span class="text-primary">{{ $currentStreet->street_name }}</span>
                 @else
-                    Plots Management
+                    Plots
                 @endif
-                    @can('plot.trashview')
-                    <a href="{{ route('plots.deleted') }}"
-                    class="btn btn-danger btn-sm">
-                        Deleted Plots
-                    </a>
-                    @endcan
-
             </h4>
-
             @if($currentStreet)
-                <small class="text-muted">
-                    Block:
-                    {{ $currentStreet->block->block_name ?? '-' }}
-
-                    |
-
-                    Project:
+                <p class="text-muted mb-0">
                     {{ $currentStreet->project->project_name ?? '-' }}
-                </small>
+                    /
+                    {{ $currentStreet->block->block_name ?? '-' }}
+                </p>
+            @else
+                <p class="text-muted mb-0">Filter, review and export plot records</p>
             @endif
-
         </div>
-        {{-- new heading end --}}
-        @can('plot.create')
-        <a href="{{ route('plots.create') }}" class="btn btn-primary btn-sm">Add New Plot</a>
-        @endcan
+
+        <div>
+            @can('plot.excel')
+                <a href="{{ route('plots.export-excel', request()->query()) }}"
+                   class="btn btn-success">
+                    <i class="bi bi-file-earmark-excel"></i>
+                    Export Excel
+                </a>
+            @endcan
+
+            @can('plot.trashview')
+                <a href="{{ route('plots.deleted') }}" class="btn btn-outline-danger">
+                    Deleted
+                </a>
+            @endcan
+
+            @can('plot.create')
+                <a href="{{ route('plots.create') }}" class="btn btn-primary">
+                    <i class="bi bi-plus-circle me-1"></i>
+                    Add Plot
+                </a>
+            @endcan
+        </div>
     </div>
-    @if (session('success'))
-        <div class="alert alert-success">{{ session('success') }}</div>
-    @endif
- 
-    @if (session('error'))
-        <div class="alert alert-danger">{{ session('error') }}</div>
-    @endif
 
-    {{-- 🔍 Filter Section --}}
-    {{-- new filter section --}}
-
-    <div class="card shadow-sm mb-3">
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-light">
+            <strong>
+                <i class="bi bi-funnel me-1"></i>
+                Filters
+            </strong>
+        </div>
         <div class="card-body">
             <form method="GET" action="{{ route('plots.index') }}" id="filterForm">
-                <div class="row mb-3">
-
-                    {{-- Project --}}
+                <div class="row g-3">
                     <div class="col-md-2">
-                        <label>Project</label>
-                        <select name="project_id" id="projectFilter" class="form-control">
+                        <label class="form-label">Project</label>
+                        <select name="project_id" id="projectFilter" class="form-select">
                             <option value="">All</option>
                             @foreach($projects as $p)
-                                <option value="{{ $p->id }}" {{ request('project_id') == $p->id ? 'selected' : '' }}>
+                                <option value="{{ $p->id }}" @selected(request('project_id') == $p->id)>
                                     {{ $p->project_name }}
                                 </option>
                             @endforeach
                         </select>
                     </div>
-                    {{-- Property Type --}}
-                    <div class="col-md-2">
-                        <label>Property Type</label>
-                        <select name="property_type_id" id="propertyTypeFilter" class="form-control">
-                        {{-- <select name="property_type_id" class="form-control"> --}}
-                            <option value="">All</option>
 
+                    <div class="col-md-2">
+                        <label class="form-label">Property Type</label>
+                        <select name="property_type_id" id="propertyTypeFilter" class="form-select">
+                            <option value="">All</option>
                             @foreach($propertyTypes as $propertyType)
-                                <option value="{{ $propertyType->id }}"
-                                    {{ request('property_type_id') == $propertyType->id ? 'selected' : '' }}>
+                                <option value="{{ $propertyType->id }}" @selected(request('property_type_id') == $propertyType->id)>
                                     {{ $propertyType->name }}
                                 </option>
                             @endforeach
                         </select>
                     </div>
 
-                    {{-- Block --}}
                     <div class="col-md-2">
-                        <label>Block</label>
-                        <select name="block_id" id="blockFilter" class="form-control">
+                        <label class="form-label">Block</label>
+                        <select name="block_id" id="blockFilter" class="form-select">
                             <option value="">All</option>
                             @foreach($blocks as $b)
-                                <option value="{{ $b->id }}" {{ request('block_id') == $b->id ? 'selected' : '' }}>
+                                <option value="{{ $b->id }}" @selected(request('block_id') == $b->id)>
                                     {{ $b->block_name }}
                                 </option>
                             @endforeach
                         </select>
                     </div>
 
-                    {{-- Street --}}
                     <div class="col-md-2">
-                        <label>Street</label>
-                        <select name="street_id" id="streetFilter" class="form-control">
+                        <label class="form-label">Street</label>
+                        <select name="street_id" id="streetFilter" class="form-select">
                             <option value="">All</option>
                             @foreach($streets as $s)
-                                <option value="{{ $s->id }}" {{ request('street_id') == $s->id ? 'selected' : '' }}>
+                                <option value="{{ $s->id }}" @selected(request('street_id') == $s->id)>
                                     {{ $s->street_name }}
                                 </option>
                             @endforeach
                         </select>
                     </div>
 
-                    {{-- Size --}}
-                    {{-- Size --}}
-                    {{-- Size --}}
-                    <div class="col-md-2">
-                        <label>Size</label>
-
-                        <select name="size_id" id="sizeFilter" class="form-control">
+                    <div class="col-md-1">
+                        <label class="form-label">Size</label>
+                        <select name="size_id" id="sizeFilter" class="form-select">
                             <option value="">All</option>
                         </select>
                     </div>
 
-                    {{-- Plot No --}}
-                    <div class="col-md-2">
-                        <label>Plot No</label>
-                        <input type="text" name="plot_no" value="{{ request('plot_no') }}" class="form-control" placeholder="e.g. 123">
+                    <div class="col-md-1">
+                        <label class="form-label">Plot No</label>
+                        <input type="text" name="plot_no" value="{{ request('plot_no') }}"
+                               class="form-control" placeholder="No.">
                     </div>
 
-                    {{-- Universal Search --}}
                     <div class="col-md-2">
-                        <label>Search</label>
-                        <input type="text" name="search" value="{{ request('search') }}" class="form-control"
-                            placeholder="Block / Street / Plot / Size">
+                        <label class="form-label">Search</label>
+                        <input type="text" name="search" value="{{ request('search') }}"
+                               class="form-control" placeholder="Block / street / plot">
                     </div>
 
-                    <div class="col-md-12 mt-2 d-flex gap-2">
-                        <button class="btn btn-primary btn-sm">Apply Filter</button>
+                    <div class="col-12 d-flex gap-2">
+                        <button type="submit" class="btn btn-primary btn-sm">Apply Filter</button>
                         <a href="{{ route('plots.index') }}" class="btn btn-secondary btn-sm">Reset</a>
                     </div>
                 </div>
@@ -146,199 +177,180 @@
         </div>
     </div>
 
-
     <div class="card shadow-sm">
-        {{-- <div class="card-body table-responsive p-0"> --}}
-        <div class="card-body table-responsive">
-            <table class="table table-bordered table-hover align-middle mb-0">
-                <thead class="table-light">
-                    <tr class="text-center">
-                        {{-- <th style="width:100px">Block - Plot</th> --}}
-                        <th width="5%">Property Type</th>
-                        <th width="2%">Block-Plot</th>                        
-                        <th width="3%">Street</th>
-                        <th width="4%">Size</th>
-                        <th width="5%">Category</th>
-                        @if(auth()->user()->canany(['lop.view','lop.create','lop.update']))
-                        <th width="5%">LOP</th>
-                        @endif
-                        @if(auth()->user()->canany(['development.create','development.view','development.update','development.edit']))
-                        <th width="20%">Dev</th>
-                        @endcan
-                        @can('area.view')
-                        {{-- @if(auth()->user()->can('area.view')) --}}
-                        <th width="5%">Area</th>
-                        {{-- @endif --}}
-                        @endcan
-                        <th width="5%">Remarks</th>
-                        @can('areavariation.create')
-                        <th width="4%">Add Areavariation</th>
-                        @endcan
-                        @if(auth()->user()->can('plot.view') || auth()->user()->can('plot.edit') || auth()->user()->can('plot.delete'))
-                        {{-- @if(auth()->user()->canany(['block.view', 'block.edit', 'block.delete']))
-                            <th width="25%">Action</th>
-                        @endif --}}
-                        <th width="20%">Action</th>
-                        @endif
-                    </tr>
-                </thead>
-
-                <tbody>
-                    @php
-                        // derive first two projects for coloring (if available)
-                        $firstProjectId = $projects->first()->id ?? null;
-                        $secondProjectId = $projects->skip(1)->first()->id ?? null;
-                    @endphp
-
-                    @foreach($plots as $plot)
-                        @php
-                            // row class by project
-                            $rowClass = '';
-                            if($plot->project_id == $firstProjectId) $rowClass = 'table-primary'; // light blue
-                            elseif($plot->project_id == $secondProjectId) $rowClass = 'table-secondary'; // light brown/gray
-                        @endphp
-
-                        <tr id="plot-row-{{ $plot->id }}" class="{{ $rowClass }}">
-                            <td>{{ $plot->propertyType->name ?? '-' }}</td>
-                            {{-- Block-PlotNo --}}
-                            <td> 
-                                {{ $plot->block->block_name ?? '-' }}-{{ $plot->plot_number }}
-                            </td>
- 
-                            {{-- Street --}}
-                            <td>{{ $plot->street->street_name ?? '-' }}</td>
- 
-                            {{-- Size (from plotsizes relation) --}}
-                            {{-- <td>{{ $plot->plotSize->title ?? '-' }}</td> --}}
-                            <td>{{ $plot->size->title ?? '-' }}</td>
- 
-                            {{-- Category --}}
-                            <td>{{ $plot->category->category_title ?? '-' }} -  {{ $plot->pid_lv ?? '-' }}</td>
- 
-                            {{-- LOP column --}}
-
-                            @if(auth()->user()->canany(['lop.view','lop.edit']))
-                            <td class="align-middle lop-status-cell">
-                            {{-- <td class="align-middle"> --}}
-                                @if(auth()->user()->can('lop.view'))
-                                @php $lop = $plot->lopStatus->lop_status ?? null; @endphp
- 
-                                @if($lop == 'lop')
-                                    <span class="badge bg-success">LOP</span>
-                                {{-- @elseif($lop == 'mortgaged')
-                                    <span class="badge" style="background:#6f42c1;color:#fff">Mortgaged</span> --}}
-                                @elseif($lop == 'non_lop')
-                                    <span class="badge bg-danger">Non-LOP</span>
-                                @else
-                                    <span class="text-muted">-</span>
-                                @endif
-                                @endif 
-                                @if(auth()->user()->can('lop.edit'))
-                                <button class="btn btn-sm btn-outline-primary ms-2 btn-lop" data-id="{{ $plot->id }}" title="Update LOP">
-                                    <i class="bi bi-pencil-square"></i>
-                                </button>
-                                @endif
-                            </td>
-                            @endif
-
-                            {{-- Development column: Road + Sewer --}}
-
-                            @if(auth()->user()->canany(['development.view','development.create','development.update']))
-                            <td class="align-middle">
-                                @if(auth()->user()->can('development.view'))
-                                @php
-                                    $dev = $plot->developmentStatus ?? null;
-                                    $roadStatus = $dev->asphalt_tst ?? null; // 'yes' / 'no' per migration (but you asked complete/not complete)
-                                    $sewerStatus = $dev->sewer_manholes ?? null;
-                                @endphp
-
-                                {{-- Road badge (blue) --}}
-                                @if($roadStatus == 'yes' || $roadStatus == 'complete')
-                                    <div><span class="badge" style="background:#0d6efd;color:#fff">Road: Complete</span></div>
-                                @elseif($roadStatus)
-                                    <div><span class="badge bg-light text-dark">Road: Not Complete</span></div>
-                                @else
-                                    <div><span class="text-muted">Road: -</span></div>
-                                @endif
-
-                                {{-- Sewer badge (brown) --}}
-                                @if($sewerStatus == 'constructed')
-                                    <div class="mt-1"><span class="badge" style="background:#795548;color:#fff">Sewer: Constructed</span></div>
-                                @elseif($sewerStatus)
-                                    <div class="mt-1"><span class="badge bg-light text-dark">Sewer: Not Constructed</span></div>
-                                @else
-                                    <div class="mt-1"><span class="text-muted">Sewer: -</span></div>
-                                @endif
-                                @endif
-
-                                {{-- @if(auth()->user()->canany(['development.create','development.update','development.edit'])) --}}
-
-                                @can('development.edit')
-                                <button class="btn btn-sm btn-outline-secondary mt-1 btn-dev" data-id="{{ $plot->id }}" title="Update Development">
-                                    <i class="bi bi-tools"></i>
-                                </button>
-                                @endcan
-                                {{-- @endif --}}
-                            </td>
-                            @endif
-
-                            {{-- Area: latest measured_area from latestAreavariation --}}
+        <div class="card-header bg-light">
+            <strong>Plot Records</strong>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover mb-0 align-middle plots-table">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="col-type">Property Type</th>
+                            <th class="col-block-plot">Block-Plot</th>
+                            <th class="col-street">Street</th>
+                            <th class="col-size">Size</th>
+                            <th class="col-category">Category</th>
+                            @canany(['lop.view', 'lop.edit', 'lop.create', 'lop.update'])
+                                <th class="col-lop">LOP</th>
+                            @endcanany
+                            @canany(['development.view', 'development.edit', 'development.create', 'development.update'])
+                                <th class="col-dev">Dev</th>
+                            @endcanany
                             @can('area.view')
-                            <td class="align-middle">
-                                @php $latest = $plot->latestAreavariation ?? null; @endphp
-                                <div id="area-value-{{ $plot->id }}">
-                                    {{ $latest ? number_format($latest->measured_area, 2) : number_format(0,2) }}
-                                </div>
-
-                                {{-- <button class="btn btn-sm btn-warning mt-1 btn-area" data-id="{{ $plot->id }}" title="Add Area Variation">
-                                    <i class="bi bi-plus-circle"></i> Add
-                                </button> --}}
-                            </td>
+                                <th class="col-area text-end">Area</th>
                             @endcan
-
-                            {{-- Remarks --}}
-                            <td>{{ $plot->remarks ?? '-' }}</td>
-                            {{-- add area-variation --}}
-                            {{-- new add variation --}}
+                            <th class="col-remarks">Remarks</th>
                             @can('areavariation.create')
-                            <td><a href="{{ route('area_variations.createnew', $plot->id) }}"
-                            class="btn btn-sm btn-warning">
-                            Add Variation
-                            </a></td>
+                                <th class="col-av">AV</th>
                             @endcan
-                            
-                            @if(auth()->user()->canany(['plot.view','plot.edit','plot.delete']))
-                            {{-- @if(auth()->user()->can('plot.view') || auth()->user()->can('plot.edit') || auth()->user()->can('plot.delete')) --}}
-                            <td class="align-middle">
-                                @can('plot.view')
-                                <a href="{{ route('plots.show', $plot->id) }}" class="btn btn-sm btn-info mb-1">View</a>
-                                @endcan
-
-                                @can('plot.edit')
-                                <a href="{{ route('plots.edit', $plot->id) }}" class="btn btn-sm btn-primary mb-1">Edit</a>
-                                @endcan
-
-                                {{-- <button class="btn btn-sm btn-primary mb-1 btn-edit" data-id="{{ $plot->id }}">Edit</button> --}}
-
-                                @can('plot.delete')
-                                <form action="{{ route('plots.destroy', $plot->id) }}" method="POST" class="d-inline" onsubmit="return confirm('Delete this plot?')">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button class="btn btn-sm btn-danger mb-1">Delete</button>
-                                </form>
-                                @endcan
-                            </td>
-                            @endif
+                            @canany(['plot.view', 'plot.edit', 'plot.delete'])
+                                <th class="col-actions">Actions</th>
+                            @endcanany
                         </tr>
-                    @endforeach
-                </tbody>
-            </table>
+                    </thead>
+                    <tbody>
+                        @forelse($plots as $plot)
+                            <tr id="plot-row-{{ $plot->id }}">
+                                <td class="col-type" title="{{ $plot->propertyType->name ?? '-' }}">
+                                    {{ $plot->propertyType->name ?? '-' }}
+                                </td>
+                                <td class="col-block-plot">
+                                    {{ $plot->block->block_name ?? '-' }}-{{ $plot->plot_number }}
+                                </td>
+                                <td class="col-street" title="{{ $plot->street->street_name ?? '-' }}">
+                                    {{ $plot->street->street_name ?? '-' }}
+                                </td>
+                                <td class="col-size">{{ $plot->size->title ?? '-' }}</td>
+                                <td class="col-category" title="{{ ($plot->category->category_title ?? '-') . ($plot->pid_lv ? ' - '.$plot->pid_lv : '') }}">
+                                    {{ $plot->category->category_title ?? '-' }}
+                                    @if($plot->pid_lv)
+                                        <span class="text-muted">- {{ $plot->pid_lv }}</span>
+                                    @endif
+                                </td>
 
-            {{-- Pagination --}}
-            <div class="p-3">
-                {{ $plots->links() }}
+                                @canany(['lop.view', 'lop.edit'])
+                                    <td class="col-lop lop-status-cell">
+                                        @can('lop.view')
+                                            @php $lop = $plot->lopStatus->lop_status ?? null; @endphp
+                                            @if($lop === 'lop')
+                                                <span class="badge bg-success">LOP</span>
+                                            @elseif($lop === 'non_lop')
+                                                <span class="badge bg-danger">Non-LOP</span>
+                                            @else
+                                                <span class="text-muted">-</span>
+                                            @endif
+                                        @endcan
+                                        @can('lop.edit')
+                                            <button type="button"
+                                                    class="btn btn-sm btn-outline-primary ms-1 btn-lop"
+                                                    data-id="{{ $plot->id }}"
+                                                    title="Update LOP">
+                                                <i class="bi bi-pencil-square"></i>
+                                            </button>
+                                        @endcan
+                                    </td>
+                                @endcanany
+
+                                @canany(['development.view', 'development.create', 'development.update', 'development.edit'])
+                                    <td class="col-dev dev-status-cell">
+                                        @can('development.view')
+                                            @php
+                                                $dev = $plot->developmentStatus ?? null;
+                                                $roadStatus = $dev->asphalt_tst ?? null;
+                                                $sewerStatus = $dev->sewer_manholes ?? null;
+                                                $roadComplete = in_array($roadStatus, ['yes', 'complete'], true);
+                                                $sewerComplete = in_array($sewerStatus, ['constructed', 'complete'], true);
+                                            @endphp
+                                            @if($roadComplete)
+                                                <div><span class="badge bg-primary">Road: Complete</span></div>
+                                            @elseif($roadStatus)
+                                                <div><span class="badge bg-light text-dark">Road: Not Complete</span></div>
+                                            @else
+                                                <div><span class="text-muted">Road: -</span></div>
+                                            @endif
+
+                                            @if($sewerComplete)
+                                                <div class="mt-1"><span class="badge text-bg-secondary">Sewer: Constructed</span></div>
+                                            @elseif($sewerStatus)
+                                                <div class="mt-1"><span class="badge bg-light text-dark">Sewer: Not Constructed</span></div>
+                                            @else
+                                                <div class="mt-1"><span class="text-muted">Sewer: -</span></div>
+                                            @endif
+                                        @endcan
+                                        @can('development.edit')
+                                            <button type="button"
+                                                    class="btn btn-sm btn-outline-secondary mt-1 btn-dev"
+                                                    data-id="{{ $plot->id }}"
+                                                    title="Update development">
+                                                <i class="bi bi-tools"></i>
+                                            </button>
+                                        @endcan
+                                    </td>
+                                @endcanany
+
+                                @can('area.view')
+                                    <td class="col-area text-end">
+                                        @php $latest = $plot->latestAreavariation ?? null; @endphp
+                                        <span id="area-value-{{ $plot->id }}">
+                                            {{ $latest ? number_format($latest->measured_area, 2) : '-' }}
+                                        </span>
+                                    </td>
+                                @endcan
+
+                                <td class="col-remarks text-muted" title="{{ $plot->remarks }}">
+                                    {{ $plot->remarks ?: '-' }}
+                                </td>
+
+                                @can('areavariation.create')
+                                    <td class="col-av">
+                                        <a href="{{ route('area_variations.createnew', $plot->id) }}"
+                                           class="btn btn-sm btn-warning">
+                                            + AV
+                                        </a>
+                                    </td>
+                                @endcan
+
+                                @canany(['plot.view', 'plot.edit', 'plot.delete'])
+                                    <td class="col-actions">
+                                        @can('plot.view')
+                                            <a href="{{ route('plots.show', $plot->id) }}"
+                                               class="btn btn-sm btn-info mb-1">View</a>
+                                        @endcan
+                                        @can('plot.edit')
+                                            <a href="{{ route('plots.edit', $plot->id) }}"
+                                               class="btn btn-sm btn-primary mb-1">Edit</a>
+                                        @endcan
+                                        @can('plot.delete')
+                                            <form action="{{ route('plots.destroy', $plot->id) }}"
+                                                  method="POST"
+                                                  class="d-inline"
+                                                  onsubmit="return confirm('Delete this plot?')">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" class="btn btn-sm btn-danger mb-1">Delete</button>
+                                            </form>
+                                        @endcan
+                                    </td>
+                                @endcanany
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="12" class="text-center text-muted py-4">
+                                    No plots found for the selected filters.
+                                </td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
             </div>
         </div>
+
+        @if($plots->hasPages())
+            <div class="card-footer bg-white">
+                {{ $plots->links() }}
+            </div>
+        @endif
     </div>
 </div>
 
@@ -843,38 +855,7 @@ document.addEventListener('DOMContentLoaded', function(){
 
     });
 
-    // Open Dev modal
-    document.querySelectorAll('.btn-dev').forEach(btn => {
-        btn.addEventListener('click', function(){
-            const id = this.dataset.id;
-            fetch(`/admin/plots/${id}/development`, { headers: {'X-CSRF-TOKEN': csrfToken} })
-                .then(r => r.json())
-                .then(data => {
-                    document.getElementById('dev_plot_id').value = id;
-                    // note: migration has asphalt_tst ('yes'/'no') + sewer_manholes ('constructed'/'not_constructed')
-                    // we map these server-side. Frontend uses 'complete'/'not_complete' for road, so controllers should accept both.
-                    document.getElementById('dev_road').value = data.asphalt_tst == 'yes' || data.asphalt_tst == 'complete' ? 'complete' : (data.asphalt_tst == 'no' || data.asphalt_tst == 'Not Complete' ? 'Not Complete' : '');
-                    // document.getElementById('dev_sewer').value = data.sewer_manholes ?? '';
-                    // document.getElementById('dev_sewer').value = data.sewer_manholes == 'Constructed' || data.sewer_manholes == 'Constructed' ? 'Constructed' : (data.sewer_manholes == 'not_constructed' || data.sewer_manholes == 'Not Constructed' ? 'not constructed' : '');
-                    document.getElementById('dev_road').value =
-                        data.asphalt_tst == 'yes' ? 'complete' :
-                        (data.asphalt_tst == 'no' ? 'not_complete' : '');
-
-                    document.getElementById('dev_sewer').value =
-                        data.sewer_manholes == 'constructed' ? 'complete' :
-                        (data.sewer_manholes == 'not_constructed' ? 'not_complete' : '');
-
-                    document.getElementById('dev_remarks').value = data.remarks ?? '';
-                    new bootstrap.Modal(document.getElementById('devModal')).show();
-                // }).catch(()=> {
-                //     document.getElementById('dev_plot_id').value = id;
-                //     document.getElementById('dev_road').value = '';
-                //     document.getElementById('dev_sewer').value = '';
-                //     document.getElementById('dev_remarks').value = '';
-                //     new bootstrap.Modal(document.getElementById('devModal')).show();
-                });
-        });
-    });
+    // Dev modal open is handled by attachDynamicButtons()
 
     // Submit Dev form
     document.getElementById('devForm').addEventListener('submit', function(e){
@@ -887,21 +868,42 @@ document.addEventListener('DOMContentLoaded', function(){
             headers: {'X-CSRF-TOKEN': csrfToken},
             body: formData
         })
-        .then(r => r.json())
-        .then(res => {
-            // update dev cell (road + sewer)
+        .then(r => r.json().then(data => ({ ok: r.ok, data })))
+        .then(({ ok, data: res }) => {
+            if (!ok) {
+                alert(res.message || 'Error saving development');
+                return;
+            }
+
+            // update Dev column only (not LOP / other cells)
             const row = document.getElementById('plot-row-'+id);
-            const devCell = row.querySelector('td:nth-child(6)');
+            const devCell = row.querySelector('.dev-status-cell');
+            if (!devCell) {
+                console.error('Dev status cell not found for plot', id);
+                return;
+            }
+
+            const roadComplete = res.asphalt_tst === 'yes' || res.asphalt_tst === 'complete';
+            const sewerComplete = res.sewer_manholes === 'constructed' || res.sewer_manholes === 'complete';
+
             let html = '';
-            if(res.asphalt_tst === 'yes' || res.asphalt_tst === 'complete') html += '<div><span class="badge" style="background:#0d6efd;color:#fff">Road: Complete</span></div>';
-            else if(res.asphalt_tst) html += '<div><span class="badge bg-light text-dark">Road: Not Complete</span></div>';
-            else html += '<div><span class="text-muted">Road: -</span></div>';
+            if (roadComplete) {
+                html += '<div><span class="badge bg-primary">Road: Complete</span></div>';
+            } else if (res.asphalt_tst) {
+                html += '<div><span class="badge bg-light text-dark">Road: Not Complete</span></div>';
+            } else {
+                html += '<div><span class="text-muted">Road: -</span></div>';
+            }
 
-            if(res.sewer_manholes === 'constructed') html += '<div class="mt-1"><span class="badge" style="background:#795548;color:#fff">Sewer: Constructed</span></div>';
-            else if(res.sewer_manholes) html += '<div class="mt-1"><span class="badge bg-light text-dark">Sewer: Not Constructed</span></div>';
-            else html += '<div class="mt-1"><span class="text-muted">Sewer: -</span></div>';
+            if (sewerComplete) {
+                html += '<div class="mt-1"><span class="badge text-bg-secondary">Sewer: Constructed</span></div>';
+            } else if (res.sewer_manholes) {
+                html += '<div class="mt-1"><span class="badge bg-light text-dark">Sewer: Not Constructed</span></div>';
+            } else {
+                html += '<div class="mt-1"><span class="text-muted">Sewer: -</span></div>';
+            }
 
-            html += ' <button class="btn btn-sm btn-outline-secondary mt-1 btn-dev" data-id="'+id+'"><i class="bi bi-tools"></i></button>';
+            html += ' <button type="button" class="btn btn-sm btn-outline-secondary mt-1 btn-dev" data-id="'+id+'" title="Update development"><i class="bi bi-tools"></i></button>';
             devCell.innerHTML = html;
             bootstrap.Modal.getInstance(document.getElementById('devModal')).hide();
             attachDynamicButtons();

@@ -22,6 +22,7 @@ use Illuminate\Support\Facades\Validator;
 
 // for excel exports
 use App\Exports\BlockPlotsExport;
+use App\Exports\PlotsExport;
 use Maatwebsite\Excel\Facades\Excel;
  
 
@@ -33,6 +34,19 @@ class PlotController extends Controller
         return Excel::download(
             new BlockPlotsExport($block, $request),
             'block_' . $block->block_name . '_plots.xlsx'
+        );
+    }
+
+    /**
+     * Export filtered plots list (same filters as index).
+     */
+    public function exportExcel(Request $request)
+    {
+        $filename = 'plots_'.now()->format('Y-m-d_His').'.xlsx';
+
+        return Excel::download(
+            new PlotsExport($request),
+            $filename
         );
     }
  
@@ -308,8 +322,7 @@ class PlotController extends Controller
 
         }
 
-        $plots = $query->orderBy('id', 'desc')->paginate(5)->withQueryString();
-        // $plots = $query->orderBy('id', 'desc')->simplePaginate(5)->withQueryString();        
+        $plots = $query->orderBy('id', 'desc')->paginate(15)->withQueryString();
 
         // for dynamic heading
         $currentStreet = null;
@@ -325,7 +338,6 @@ class PlotController extends Controller
             'blocks' => Block::all(),
             'streets' => Street::all(),
             'sizes' => collect(),
-            // 'sizes' => PlotSize::all(),
             'propertyTypes' => PropertyType::orderBy('name')->get(),
             'currentStreet' => $currentStreet,
         ]);

@@ -110,6 +110,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/streets/{street}/plots', [PlotController::class, 'indexByStreet'])->middleware('permission:plot.view')->name('streets.plots.index');
         Route::get('/plot/{id}', [PlotController::class, 'show'])->middleware('permission:plot.view')->name('plots.show');
         Route::get('/plots', [PlotController::class, 'index'])->name('plots.index');
+        Route::get('/plots/export-excel', [PlotController::class, 'exportExcel'])->middleware('permission:plot.excel')->name('plots.export-excel');
         Route::get('/plots/create', [plotController::class, 'create'])->middleware('permission:plot.create')->name('plots.create');    
         Route::post('/plots', [PlotController::class, 'store'])->middleware('permission:plot.create')->name('plots.store');
         Route::get('/plots/{plot}/edit', [PlotController::class, 'edit'])->middleware('permission:plot.edit')->name('plots.edit');

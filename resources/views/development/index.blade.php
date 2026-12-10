@@ -15,7 +15,7 @@
                     data-bs-dismiss="alert"></button>
         </div>
     @endif
-
+ 
 
     {{-- Error Message --}}
     @if(session('error'))
@@ -61,10 +61,7 @@
                 Manage development status of plots.
             </p>
         </div>
-
-
-
-        
+       
         <div>
             @can('development.excel')
                 <a href="{{ route('development.export-excel', request()->query()) }}"

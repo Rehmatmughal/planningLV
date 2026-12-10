@@ -96,6 +96,11 @@ class Plot extends Model
         return $this->hasOne(PossessionStatus::class);
     }
 
+    public function possessionCases()
+    {
+        return $this->hasMany(PossessionCase::class);
+    }
+
     public function areaVariations() {
         return $this->hasMany(AreaVariation::class);
     }
