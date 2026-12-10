@@ -158,12 +158,12 @@ class AreaVariationController extends Controller
 
         $sheet->setCellValue('P2', $plot->developmentStatus->overall_status);   // development status
         $sheet->setCellValue('Q2', $variation->road_status_at_time);   // asphalt status
-        // dd($variation);
+        // dd($variation); 
 
 
         $sheet->setCellValue('R2', $variation->sewer_status_at_time);   // sewer status
         $sheet->setCellValue('S2', $variation->lop_status_at_time);  //  LOP status
-
+        $sheet->setCellValue('S3', $plot->mortgageStatus->is_mortgaged ?? 'N/A');  // mortgaged status
 
         // $sheet->setCellValue('T2', $plot->possessionStatus->possession_status);  // possession status
         $sheet->setCellValue('T2', $plot->possessionStatus?->possession_status ?? '');
@@ -190,8 +190,6 @@ class AreaVariationController extends Controller
         $sheet->setCellValue('Z2', $variation->created_at ?? 'N/A');
         $sheet->setCellValue('AA2', $variation->updated_at ?? 'N/A');
 
-        $sheet->setCellValue('AB2', $plot->mortgageStatus->is_mortgaged ?? 'N/A');           // mortgaged status
-
         // $sheet->setCellValue('B8', $variation->measured_date);
         // $sheet->setCellValue('D8', $variation->measured_area);
 
@@ -217,7 +215,7 @@ class AreaVariationController extends Controller
         }
     }
 
-// for import data
+    // for import data
 
     public function importAreaVariations()
     {

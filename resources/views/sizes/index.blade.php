@@ -61,6 +61,7 @@
                 <th>#</th>
                 <th>Project</th>
                 <th>Size Title</th>
+                <th>Area</th>
                 {{-- <th>Project</th> --}}
                 <th>Remarks</th>
                 @if(auth()->user()->can('size.edit') || auth()->user()->can('size.delete'))
@@ -75,6 +76,7 @@
                     <td>{{ $key + 1 }}</td>
                     <td>{{ $size->project->project_name ?? '-' }}</td>
                     <td>{{ $size->title }}</td>
+                    <td>{{$size->size_area }}</td>
                     {{-- <td>{{ $size->project->project_name ?? '-' }}</td> --}}
                     <td>{{ $size->remarks ?? '-' }}</td>
                     
