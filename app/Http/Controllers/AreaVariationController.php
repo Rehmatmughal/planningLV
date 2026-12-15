@@ -415,7 +415,7 @@ class AreaVariationController extends Controller
             $query->where('workflow_status', $request->workflow_status);
         }
 
-        $areaVariations = $query->latest()->paginate(5)->withQueryString();
+        $areaVariations = $query->latest()->paginate(12)->withQueryString();
         // count for summary card
         $pendingCount = AreaVariation::where('workflow_status', 1)->count();
         $readyForPrintCount = AreaVariation::where('workflow_status', 2)->count();
