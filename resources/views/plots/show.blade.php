@@ -81,25 +81,99 @@
     </div>
 
     {{-- COORDINATES --}}
-    
-    @if($plot->coordinates)
+    @php
+        $coordinate = $plot->coordinates;
+        $coordinateDeleted = $coordinate && $coordinate->deleted_at !== null;
+    @endphp
     <div class="card mb-3">
-        <div class="card-header bg-secondary text-white">
-            Plot Coordinates
+        <div class="card-header bg-secondary text-white d-flex justify-content-between align-items-center">
+            <span>Plot Coordinates</span>
+            @if($coordinate && ! $coordinateDeleted)
+                <span class="badge bg-light text-dark">Update existing coordinates</span>
+            @elseif($coordinateDeleted)
+                <span class="badge bg-warning text-dark">Soft-deleted — blocked</span>
+            @else
+                <span class="badge bg-light text-dark">New coordinate entry</span>
+            @endif
         </div>
-        <div class="card-body row">
-            <div class="col-md-3"><strong>Easting:</strong> {{ $plot->coordinates->Easting }}</div>
-            <div class="col-md-3"><strong>Northing:</strong> {{ $plot->coordinates->Northing }}</div>
-            <div class="col-md-3"><strong>Latitude:</strong> {{ $plot->coordinates->latitude }}</div>
-            <div class="col-md-3"><strong>Longitude:</strong> {{ $plot->coordinates->longitude }}</div>
-            <div class="col-md-3"><strong>Lat,Long:</strong> {{ $plot->coordinates->latitude }},{{ $plot->coordinates->longitude }}</div>
+        <div class="card-body">
+            @if(session('coordinate_success'))
+                <div class="alert alert-success">{{ session('coordinate_success') }}</div>
+            @endif
+            @if(session('coordinate_error'))
+                <div class="alert alert-danger">{{ session('coordinate_error') }}</div>
+            @endif
 
-            <a href="{{ route('googlemap.index', $plot->id) }}" class="btn btn-secondary btn-sm">
-                view
-            </a>
+            @if($coordinate && ! $coordinateDeleted)
+                <div class="row mb-3">
+                    <div class="col-md-3"><strong>Easting:</strong> {{ $coordinate->Easting }}</div>
+                    <div class="col-md-3"><strong>Northing:</strong> {{ $coordinate->Northing }}</div>
+                    <div class="col-md-3"><strong>Rotation:</strong> {{ $coordinate->Rotation }}</div>
+                    <div class="col-md-3"><strong>UTM_E:</strong> {{ $coordinate->UTM_E }}</div>
+                    <div class="col-md-3"><strong>UTM_N:</strong> {{ $coordinate->UTM_N }}</div>
+                    <div class="col-md-3"><strong>Latitude:</strong> {{ $coordinate->latitude }}</div>
+                    <div class="col-md-3"><strong>Longitude:</strong> {{ $coordinate->longitude }}</div>
+                    <div class="col-md-3"><strong>Lat,Long:</strong> {{ $coordinate->latitude }},{{ $coordinate->longitude }}</div>
+                    <div class="col-md-12 mt-2">
+                        <a href="{{ route('googlemap.index', $plot->id) }}" class="btn btn-secondary btn-sm">
+                            view
+                        </a>
+                    </div>
+                </div>
+            @elseif(! $coordinate)
+                <p class="text-muted">No coordinates recorded for this plot.</p>
+            @endif
+
+            @if($coordinateDeleted)
+                <div class="alert alert-warning mb-0">
+                    This coordinate record is soft-deleted and needs separate administrative review.
+                    It cannot be edited or replaced from this page.
+                </div>
+            @elseif(auth()->user()->can('plot.edit'))
+                <form method="POST" action="{{ route('plots.coordinates.update', $plot) }}">
+                    @csrf
+                    <div class="row g-2">
+                        @foreach([
+                            'Easting' => 'Easting',
+                            'Northing' => 'Northing',
+                            'Rotation' => 'Rotation',
+                            'UTM_E' => 'UTM E',
+                            'UTM_N' => 'UTM N',
+                            'latitude' => 'Latitude',
+                            'longitude' => 'Longitude',
+                        ] as $field => $label)
+                            <div class="col-md-3">
+                                <label class="form-label" for="coordinate_{{ $field }}">{{ $label }}</label>
+                                <input id="coordinate_{{ $field }}"
+                                       type="text"
+                                       name="{{ $field }}"
+                                       value="{{ old($field, $coordinate->{$field} ?? '') }}"
+                                       class="form-control @error($field) is-invalid @enderror"
+                                       required>
+                                @error($field)
+                                    <div class="invalid-feedback">{{ $message }}</div>
+                                @enderror
+                            </div>
+                        @endforeach
+                        <div class="col-md-12">
+                            <label class="form-label" for="coordinate_remarks">Remarks</label>
+                            <input id="coordinate_remarks"
+                                   type="text"
+                                   name="remarks"
+                                   value="{{ old('remarks', $coordinate->remarks ?? '') }}"
+                                   class="form-control @error('remarks') is-invalid @enderror">
+                            @error('remarks')
+                                <div class="invalid-feedback">{{ $message }}</div>
+                            @enderror
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-sm mt-3">
+                        {{ $coordinate ? 'Update coordinates' : 'Save coordinates' }}
+                    </button>
+                </form>
+            @endif
         </div>
     </div>
-    @endif
 
     {{-- AREA VARIATION HISTORY --}}
     <div class="card">

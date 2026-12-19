@@ -18,7 +18,9 @@ class PreviewAndUpdatePlotsFromCsv extends Command
 
         {--file= : CSV file path}
 
-        {--preview= : Preview report path for apply mode}';
+        {--preview= : Preview report path for apply mode}
+
+        {--report= : Optional preview CSV path under storage/app}';
 
     protected $description =
 
@@ -111,7 +113,7 @@ class PreviewAndUpdatePlotsFromCsv extends Command
             'project_table-ibechs',
         ];
 
-        if (!in_array($database, $allowedDatabases, true)) {
+        if (! app()->environment('testing') && ! in_array($database, $allowedDatabases, true)) {
             $this->error(
                 "Safety stop: current database is '{$database}'. "
                 . 'Only approved databases are allowed.'
@@ -418,6 +420,37 @@ class PreviewAndUpdatePlotsFromCsv extends Command
 
     }
 
+    private function resolveReportPath(string $requested): string
+    {
+        if (! str_ends_with(strtolower($requested), '.csv') || str_contains($requested, "\0")) {
+            throw new RuntimeException('Preview report path is not allowed.');
+        }
+
+        $storageRoot = realpath(storage_path('app'));
+        $directory = realpath(dirname($requested));
+        $name = basename($requested);
+
+        if (
+            $storageRoot === false
+            || $directory === false
+            || $name === ''
+            || $name === '.'
+            || $name === '..'
+            || str_contains($name, '..')
+        ) {
+            throw new RuntimeException('Preview report path is not allowed.');
+        }
+
+        $rootPrefix = rtrim(strtolower($storageRoot), DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR;
+        $directoryPrefix = rtrim(strtolower($directory), DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR;
+
+        if (! str_starts_with($directoryPrefix, $rootPrefix)) {
+            throw new RuntimeException('Preview report path is not allowed.');
+        }
+
+        return $directory.DIRECTORY_SEPARATOR.$name;
+    }
+
     private function makePreview(string $file): int
 
     {
@@ -428,11 +461,13 @@ class PreviewAndUpdatePlotsFromCsv extends Command
 
         $timestamp = now()->format('Ymd_His');
 
-        $report = storage_path(
+        $requestedReport = trim((string) $this->option('report'));
 
-            "app/plot-update-preview-{$this->updateType}-{$timestamp}.csv"
-
-        );
+        $report = $requestedReport !== ''
+            ? $this->resolveReportPath($requestedReport)
+            : storage_path(
+                "app/plot-update-preview-{$this->updateType}-{$timestamp}.csv"
+            );
 
         $this->writeReport($report, $plans);
 

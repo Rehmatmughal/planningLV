@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AreaVariationController;
 use App\Http\Controllers\PlotController;
+use App\Models\AreaVariation;
 use App\Models\User;
 use Illuminate\Support\Facades\Route;
 use Spatie\Permission\Models\Permission;
@@ -64,16 +65,26 @@ test('area-variations.import-csv names the existing GET importer', function () {
     expect($route->getActionName())->toBe(AreaVariationController::class.'@importAreaVariations');
 });
 
-test('area-variations.import-csv remains super-admin only', function () {
+test('area-variations.import-csv remains super-admin only and does not import', function () {
     $creator = phase1hUser('admin', ['areavariation.create']);
     $super = phase1hUser('super-admin');
+    $message = 'CSV import is available through the Area Variations import form. No data was imported by this request.';
+
+    $this->get(route('area-variations.import-csv'))
+        ->assertRedirect(route('login'));
 
     $this->actingAs($creator)
         ->get(route('area-variations.import-csv'))
         ->assertForbidden();
 
-    expect($this->actingAs($super)->get(route('area-variations.import-csv'))->status())
-        ->not->toBe(403);
+    expect(AreaVariation::count())->toBe(0);
+
+    $this->actingAs($super)
+        ->get(route('area-variations.import-csv'))
+        ->assertRedirect(route('area_variations.index'))
+        ->assertSessionHas('success', $message);
+
+    expect(AreaVariation::count())->toBe(0);
 });
 
 test('post area-variations.import remains registered and distinct', function () {

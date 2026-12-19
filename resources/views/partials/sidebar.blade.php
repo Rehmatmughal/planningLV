@@ -137,6 +137,15 @@
                 <span>Plot Management</span>
             </a>
         </li>
+        @canany(['plot.edit', 'plot.update', 'development.edit', 'lop.edit'])
+        <li class="nav-item">
+            <a href="{{ route('plot-data-updates.index') }}"
+               class="nav-link {{ request()->routeIs('plot-data-updates.*') ? 'active' : '' }}">
+                <i class="fa fa-file-csv fa-fw me-2"></i>
+                <span>Plot Data Update System</span>
+            </a>
+        </li>
+        @endcanany
         {{-- =====================================================
             DEVELOPMENT
         ====================================================== --}}

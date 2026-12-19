@@ -11,7 +11,6 @@ use App\Models\MortgageStatus;
 use App\Models\PossessionStatus;
 use Illuminate\Http\Request;
 // for import area variations
-use Carbon\Carbon;
 use App\Models\Project;
 use App\Models\Block;
 use Illuminate\Support\Facades\Log;
@@ -205,130 +204,18 @@ class AreaVariationController extends Controller
         ]);
     }
     
-    // for imports area variations ---**** for date format check /** */
-    private function parseDate($date)
-    {
-        try {
-            return Carbon::parse($date)->format('Y-m-d');
-        } catch (\Exception $e) {
-            return null;
-        }
-    }
-
-    // for import data
-
+    /**
+     * Legacy GET URL. Does not read the CSV or write area variations.
+     * Imports stay on POST area-variations.import.
+     */
     public function importAreaVariations()
     {
-        // for remove time limits
-        set_time_limit(0); // unlimited execution time
-        ini_set('memory_limit', '-1');
-        
-        $file = storage_path('app/Area-variations.csv');
-
-        if (!file_exists($file)) {
-            return 'CSV file not found';
-        }
-
-        $rows = array_map('str_getcsv', file($file));
-        $header = array_shift($rows);
-
-        foreach ($rows as $index => $row) {
-            try {
-                $data = array_combine($header, $row);
-
-                // 🔹 Project
-                $project = Project::where('project_name', trim($data['Project']))->first();
-                if (!$project) {
-                    throw new \Exception('Project not found');
-                }
-
-                // 🔹 Block
-                $block = Block::where('block_name', trim($data['Block']))
-                    ->where('project_id', $project->id)
-                    ->first();
-
-                if (!$block) {
-                    throw new \Exception('Block not found');
-                }
-
-                // 🔹 Plot
-                $plot = Plot::where('plot_number', trim($data['Plot']))
-                    ->where('block_id', $block->id)
-                    ->first();
-
-                if (!$plot) {
-                    throw new \Exception('Plot not found');
-                }
-
-                // 🔹 Previous Area
-                $previousArea = AreaVariation::where('plot_id', $plot->id)
-                    ->latest('measured_date')
-                    ->value('measured_area') ?? 0;
-
-                    // maping of possession_status
-                    // $possessionStatusMap = [
-                $possessionStatusMap = [
-                    'not available' => 'not_possessionable',
-                    '(non lop) possessionable' => 'non_lop_possessionable',
-                    'under development (possessionable)' => 'under_development_possessionable',
-                    'available' => 'possessionable',
-                ];
-
-                $csvPossessionStatus = trim($data['possession_status'] ?? '');
-
-                $possessionStatus = $csvPossessionStatus !== ''
-                    ? ($possessionStatusMap[strtolower($csvPossessionStatus)] ?? null)
-                    : null;
-
-                // 🔹 Save Area Variation
-                AreaVariation::create([
-                    'plot_id'            => $plot->id,
-                    'previous_area'      => $previousArea,
-                    'measured_area'      => (float) $data['measured_area'],
-                    'measured_date'   => $this->parseDate($data['created_at']),
-                    'possession_status' => $possessionStatus,
-                    // 'possession_status'            => $data['possession_status'] ?? null,
-                    'remarks'            => $data['remarks'] ?? null,
-                    'source'            => $data['source'],
-                    'workflow_status'   =>  $data['workflow_status'],
-
-
-                    // 🧊 SNAPSHOT FIELDS
-                    'lop_status_at_time' =>
-                        strtolower($data['LOP_status']) == 'lop'
-                            ? 'lop'
-                            : 'non_lop',
- 
-                    'road_status_at_time' =>
-                        strtolower($data['asphalttstroad_status']) == 'completed'
-                            ? 'complete'
-                            : 'not_complete',
-
-                    // 'sewer_status_at_time' =>
-                    //     str_contains(strtolower($data['sewer_status']), 'constructed')
-                    //         ? 'constructed'
-                    //         : 'not_constructed',
-                                        // 'sewer_status_at_time' =>
-                        'sewer_status_at_time' =>
-                            strtolower($data['sewer_status']) === 'mh not constructed'
-                                ? 'not_constructed'
-                                : (strtolower($data['sewer_status']) === 'constructed'
-                                    ? 'constructed'
-                                    : 'not_constructed'),
-
-
-                ]);
-
-            } catch (\Throwable $e) {
-                Log::error('AreaVariation Import Failed', [
-                    'row'    => $index + 2,
-                    'reason' => $e->getMessage(),
-                    'data'   => $row,
-                ]);
-            }
-        }
-
-        return 'Area Variation Import Completed';
+        return redirect()
+            ->route('area_variations.index')
+            ->with(
+                'success',
+                'CSV import is available through the Area Variations import form. No data was imported by this request.'
+            );
     }
 
     // end imports area variations 

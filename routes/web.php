@@ -16,6 +16,8 @@ use App\Http\Controllers\DevelopmentStatusController;
 // use App\Http\Controllers\LopStatusController;
 use App\Http\Controllers\MortgageStatusController;
 use App\Http\Controllers\PlotController;
+use App\Http\Controllers\PlotCoordinateController;
+use App\Http\Controllers\PlotDataUpdateController;
 use App\Http\Controllers\PossessionStatusController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\StreetController;
@@ -46,6 +48,18 @@ Route::middleware('auth')->group(function () {
         Route::post('/create', [DatabaseBackupController::class, 'create'])->middleware('permission:database-backup.create')->name('create');
         Route::get('/download/{filename}', [DatabaseBackupController::class, 'download'])->where('filename', '[A-Za-z0-9_.-]+')->middleware('permission:database-backup.download')->name('download');
     });
+
+    Route::middleware('permission:plot.edit|plot.update|development.edit|lop.edit')
+        ->prefix('admin/plot-data-updates')
+        ->name('plot-data-updates.')
+        ->group(function () {
+            Route::get('/', [PlotDataUpdateController::class, 'index'])->name('index');
+            Route::get('/download', [PlotDataUpdateController::class, 'download'])->name('download');
+            Route::get('/template/{type}', [PlotDataUpdateController::class, 'template'])->name('template');
+            Route::post('/preview', [PlotDataUpdateController::class, 'preview'])->name('preview');
+            Route::post('/approve', [PlotDataUpdateController::class, 'approve'])->name('approve');
+            Route::post('/apply', [PlotDataUpdateController::class, 'apply'])->name('apply');
+        });
 
     Route::get('/', [DashboardController::class, 'index'])->name('Home');
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
@@ -113,6 +127,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/plots/export-excel', [PlotController::class, 'exportExcel'])->middleware('permission:plot.excel')->name('plots.export-excel');
         Route::get('/plots/create', [plotController::class, 'create'])->middleware('permission:plot.create')->name('plots.create');    
         Route::post('/plots', [PlotController::class, 'store'])->middleware('permission:plot.create')->name('plots.store');
+        Route::post('/plots/{plot}/coordinates', [PlotCoordinateController::class, 'update'])->middleware('permission:plot.edit')->name('plots.coordinates.update');
         Route::get('/plots/{plot}/edit', [PlotController::class, 'edit'])->middleware('permission:plot.edit')->name('plots.edit');
         Route::put('/plots/{plot}', [PlotController::class, 'update'])->middleware('permission:plot.update')->name('plots.update');
         Route::delete('/plots/{plot}',[PlotController::class, 'destroy'])->middleware('permission:plot.delete')->name('plots.destroy');
